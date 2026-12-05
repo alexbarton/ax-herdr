@@ -132,6 +132,8 @@ has matching themes for other terminals and editors.
   new, `u` `⇧U` undo/redo, `b` bookmark, `y` `⇧Y` copy change/commit ID,
   `p` push, `a` ask an agent, `/` revset, `r` refresh, `⎋` back, then to
   the terminal. In the dialog, `⌘⏎` saves and `Esc` cancels.
+  `cmd-w` and `cmd-shift-w` close any dialog or popup that has the
+  keyboard, rather than the tab or pane behind it.
 - **Palette:** "New worktree…", "Open worktree…" (the shipped dialog),
   and "New JJ workspace…", "Open JJ workspace…", "Remove JJ workspace…"
   (`ax-jj-workspace`). New runs `jj workspace add` into
@@ -179,7 +181,12 @@ has matching themes for other terminals and editors.
   `new-menu`, `machine-add`, `agents`, and icons from `workspace-chrome`
   and `pane`.
 - **Keys** in `keys.json`: the `ax-tabs.*` bindings and the `mod:ax-jj`
-  section.
+  section; for the dialogs and popups (`ax-jj-describe`,
+  `ax-jj-workspace`, and the shipped `confirm`, `help`, `machine-add`,
+  `menu`, `new-menu`, `picker`, `prompt`, `worktree`), a `mod:<name>`
+  section each that maps `cmd-w` and `cmd-shift-w` to `overlay.close`.
+  A key in a `mod:<name>` section applies only while that mod has the
+  keyboard, so these never change keys elsewhere.
 
 ## Watch out
 
@@ -226,3 +233,5 @@ has matching themes for other terminals and editors.
 - The JJ button opens the panel; `cmd-shift-j` focuses it and back; the
   log shows the graph; Describe… opens the dialog, and saving updates the
   panel.
+- With the Describe dialog or the worktree dialog open, `cmd-w` closes
+  only the dialog; the tab behind it stays.

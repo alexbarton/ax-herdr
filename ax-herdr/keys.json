@@ -7,5 +7,45 @@
   },
   "mod:ax-jj": {
     "cmd-shift-j": "ax-jj.leave"
+  },
+  "mod:ax-jj-describe": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:ax-jj-workspace": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:help": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:confirm": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:prompt": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:machine-add": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:worktree": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:picker": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:menu": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:new-menu": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
   }
 }
