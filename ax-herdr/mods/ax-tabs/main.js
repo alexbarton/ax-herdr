@@ -1,12 +1,14 @@
 import { View, div, svg, image } from "gpui-kit";
 import { Button, h_flex, Scrollbar, ScrollHandle } from "gpui-base";
-import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, props, nextCommand } from "herdr";
+import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, props, nextCommand, keys } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
 
 
 // Same as the agents mod: drops a status glyph, keeps a leading bracket or quote.
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 const TAB_HEIGHT = 35;
+// AX: "cmd-1" → "⌘1", for the key hints on the tabs.
+const MOD = { cmd: "⌘", ctrl: "⌃", alt: "⌥", shift: "⇧" };
 
 // A tab Herdr named (unnamed, or after its program) follows its agent's live
 // title, as the agents list does; a name the person gave stays.
@@ -249,6 +251,16 @@ export default class Tabs extends View {
     const sheetColor = (onSheet.find(p => p.zoomed) ?? (onSheet.length === 1 ? onSheet[0] : null))?.program_background ?? null;
     const sheetInk = sheetColor && inkOn(sheetColor);
     const closeInk = sheetColor && mix(sheetColor, sheetInk, 0.78);
+    // AX: each tab shows the key that selects it (tab.select counts unsettled tabs only).
+    const shortcuts = new Map(keys()
+      .filter(k => k.section === "global" && /^tab\.select:\d+$/.test(k.action))
+      .map(k => [Number(k.action.split(":")[1]), k.keys.split("-").map(p => MOD[p] ?? p.toUpperCase()).join("")]));
+    let ordinal = 0;
+    const hints = new Map(compact ? [] : shown.filter(tab => !tab.settled).map(tab => [tab.id, shortcuts.get(++ordinal)]));
+    const keyHint = c => div().flex_none().h(17).px(4).flex().items_center().rounded(4)
+      .border(1).border_color(c.active && sheetColor ? mix(sheetColor, sheetInk, 0.25) : t.border)
+      .text_size(10.5).text_color(c.active && sheetColor ? mix(sheetColor, sheetInk, 0.6) : c.active ? t.muted : t.dim)
+      .child(hints.get(c.id));
     const foot = side => svg(`mods/ax-tabs/foot-${side}.svg`).size(9).absolute().bottom(0).text_color(sheetColor ?? t.background);
     const item = (c, i) => {
       const lead = allPanes.find(p => p.tab === c.id && p.program?.agent) ?? allPanes.find(p => p.tab === c.id);
@@ -272,6 +284,7 @@ export default class Tabs extends View {
         .when(Boolean(program?.icon), el => el.child(div().flex_none().opacity(c.active ? 1 : 0.6)
           .child(program.tint ? svg(program.icon).size(14).text_color(ink) : image(program.icon).size(14))))
         .child(div().min_w(0).max_w(170).truncate().child(name))
+        .when(!squeeze && Boolean(hints.get(c.id)), el => el.child(keyHint(c)))
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
         .when(!squeeze && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(!squeeze && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(6).rounded(3).bg(t[c.status])))

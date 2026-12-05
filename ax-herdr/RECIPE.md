@@ -21,18 +21,22 @@ Left to right:
     a 1 px `border` line that turns `accent` on hover and while dragging.
     Spaces are grouped by machine. A space in a colocated Jujutsu
     repository shows, after its name, `@`'s change ID with its unique
-    prefix in magenta (`ansi5`), `∅` when the working copy is empty or `●`
-    when it has changes, `↑N` for commits below `@` not pushed to any
-    remote, and red "conflict" or "divergent" pills. Git repositories look
-    as in the shipped sidebar.
-  - **Fleet** (190 px, at least 60 px): one 28 px row per machine, this
-    computer first: a dot in the machine's color, its name, warnings,
-    the fullest disk and the 1-minute load, under the column heads
-    "disk" and "load".
+    prefix in magenta (`ansi5`), `●` when the working copy has changes
+    (nothing when it's empty), `↑N` for commits below `@` not pushed to
+    any remote, and red "conflict" or "divergent" pills. Git repositories
+    look as in the shipped sidebar. Only the shown space gets a row
+    background; the focused agent is marked by bright text, the others
+    are muted. Every agent section heading has a fold chevron.
+  - **Fleet** (190 px, at least 60 px): one 24 px row per machine, this
+    computer first: a dot in the machine's color and its name (muted;
+    bright for the shown space's machine), then only what needs
+    attention. Its heading matches the Agents heading.
   - **Footer** (32 px): the shipped sidebar footer.
 - **Work area**, to the right:
   - **Tab bar** (46 px): the shipped sheet tab bar with panel buttons at
-    its right: Files, Changes and an always-shown **JJ**.
+    its right: Files, Changes and an always-shown **JJ**. Each tab shows
+    the key that selects it (`⌘1`…`⌘9`, from `keys.json`'s
+    `tab.select:N`) as a small outlined key cap after its name.
   - **The tab's panes** on the terminal background, each with a 32 px
     header. Panes are framed even when alone, 1 px apart; the focused one
     gets a 1 px `accent` frame, the others fade by 15% (`veil`).
@@ -88,17 +92,20 @@ has matching themes for other terminals and editors.
   reports its load, CPU count, uptime, fullest local disk, failed
   systemd units and whether a reboot is required; every 15 minutes it
   also counts pending updates (`apt` on Debian, `brew` on macOS).
-  Warnings: "offline" and "N failed" in red, "reboot" and "N ↑" (pending
-  updates) in orange. The disk turns orange from 80% and red from 90%;
-  the load turns red once it reaches the number of CPUs. Hovering a row
-  shows the details; clicking it selects that machine's first space, or
-  starts one there. In the sidebar's rail only a dot per machine shows,
-  in the color of its worst warning.
+  "offline" and "N failed" are red pills; a required reboot (`⟳`) and
+  pending updates (`↑N`) are dim marks, as routine chores. `disk N%`
+  shows from 80% (orange; red from 90%), `load N` once the load reaches
+  the number of CPUs (red). Hovering a row shows all numbers; clicking
+  it selects that machine's first space, or starts one there. In the
+  sidebar's rail only a dot per machine shows, in its color, or red when
+  it's offline or has failed units.
 - **Machine colors:** the fleet dot and the pane tint use the same color.
   A machine without an entry in `mods/ax-pane/machines.js` gets one from
   `AUTO`, picked by a hash of its name, so it's the same everywhere.
   `mods/ax-pane/machines.local.json` (optional) adds or overrides entries
   on one computer: `{ "db1": { "danger": true } }`.
+- **Folded sidebar:** on macOS the window buttons take the rail's top
+  row, so the expand button is the first row below them.
 - **Side panel:** a panel button shows that panel, or hides the side
   panel if it shows it already. The panel is remembered per space; a new
   space keeps the panel as the previous space had it.
@@ -150,8 +157,10 @@ has matching themes for other terminals and editors.
   [alexbarton/ax-monokai](https://github.com/alexbarton/ax-monokai) as `out/herdr-app.json`.
 - **Mods:**
   - `ax-side` (clone of `sheet-side`), props `part`: `top`, `spaces`,
-    `agents`, `foot`. Only `spaces.js` differs: `jjInfo()` runs one
-    `jj log --ignore-working-copy` per detached-HEAD repository.
+    `agents`, `foot`. `spaces.js` adds `jjInfo()`, which runs one
+    `jj log --ignore-working-copy` per detached-HEAD repository;
+    `agents.js` drops the focused agent's row background; `main.js`
+    moves the rail's expand button to the top (`railToggleBelow()`).
   - `ax-tabs` (clone of `sheet-tabs`), props `panels` (`files`,
     `changes`, `jj`): wins over the shared `workspace.panels`; JJ is
     always offered, last. Commands `ax-tabs.jj`, `ax-tabs.toggle-jj`,
@@ -209,10 +218,11 @@ has matching themes for other terminals and editors.
   Agents, Fleet and the footer, and `herdr-app status` lists no errors.
 - A pane on another machine has a tinted header with the machine's name;
   the same machine's fleet dot has that color.
-- The fleet lists this computer first with disk and load numbers within
-  30 seconds.
+- The fleet lists this computer first; a machine whose disk is at least
+  80% full shows `disk N%` within 30 seconds, others only their name.
 - An agent that becomes blocked puts "1" on the Dock icon.
-- A space in a Jujutsu repository shows `@`'s change ID and `∅` or `●`.
+- A space in a Jujutsu repository shows `@`'s change ID, and `●` once
+  its working copy has changes.
 - The JJ button opens the panel; `cmd-shift-j` focuses it and back; the
   log shows the graph; Describe… opens the dialog, and saving updates the
   panel.

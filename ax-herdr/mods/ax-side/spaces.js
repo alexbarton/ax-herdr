@@ -575,7 +575,8 @@ export class SpaceList {
   }
 
   // jj's part of the tail: the change ID with its unique prefix in jj's
-  // magenta (as in the prompt and the JJ panel), ∅ or ●, and red pills.
+  // magenta (as in the prompt and the JJ panel), ● when it has changes
+  // (an empty change is the usual state, so it gets no mark), and red pills.
   jjTail(j, t) {
     const pill = (text) => div().flex_none().px(5).h(16).flex().items_center().rounded(5)
       .bg(t.blocked + "26").text_size(10).font_semibold().text_color(t.blocked).child(text);
@@ -583,7 +584,7 @@ export class SpaceList {
       .child(h_flex().flex_none()
         .child(div().font_semibold().text_color(t.ansi5).child(j.prefix))
         .child(div().text_color(t.dim).child(j.rest)))
-      .child(div().flex_none().text_color(j.empty ? t.dim : t.muted).child(j.empty ? "\u2205" : "\u25cf"))
+      .when(!j.empty, (el) => el.child(div().flex_none().text_color(t.muted).child("\u25cf")))
       .when(j.conflict, (el) => el.child(pill("conflict")))
       .when(j.divergent, (el) => el.child(pill("divergent")));
   }

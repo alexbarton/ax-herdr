@@ -1,7 +1,8 @@
 // Fleet: every machine Herdr knows at a glance, in the sidebar below the
 // agents. One row per machine: its color (as ax-pane marks its panes), name,
-// warnings (offline, failed units, reboot required, pending updates), the
-// fullest disk and the 1-minute load. Hover
+// warnings (offline, failed units as red pills; reboot required and pending
+// updates as quiet dim marks), and the fullest disk and the 1-minute load only
+// when they are high (disk from 80%, load at the CPU count). Hover
 // for details; click to go to a space on that machine, or start one there.
 // probe.sh gathers the numbers on each machine. The colors come from
 // ax-pane's machines.js, which ax-pane publishes as shared "ax.machines".
@@ -12,7 +13,7 @@ import { machines, spaces, run, theme, exec, readTextFile, appHome, window, layo
 
 const FAST = 30 * 1000; // load, disks, units, reboot
 const FULL = 15 * 60 * 1000; // pending updates, too
-const ROW = 28;
+const ROW = 24;
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -106,8 +107,9 @@ export default class Fleet extends View {
     if (!d) return [];
     const w = [];
     if (d.failed > 0) w.push({ text: `${d.failed} failed`, level: "blocked", tip: `${d.failed} failed systemd unit${d.failed > 1 ? "s" : ""}` });
-    if (d.reboot) w.push({ text: "reboot", level: "working", tip: "Reboot required" });
-    if (s.updates > 0) w.push({ text: `${s.updates} ↑`, level: "working", tip: `${s.updates} pending update${s.updates > 1 ? "s" : ""}` });
+    // Routine chores, not trouble: drawn as dim marks, not pills.
+    if (d.reboot) w.push({ text: "⟳", size: 13, level: "working", quiet: true, tip: "Reboot required" });
+    if (s.updates > 0) w.push({ text: `↑${s.updates}`, level: "working", quiet: true, tip: `${s.updates} pending update${s.updates > 1 ? "s" : ""}` });
     return w;
   }
 
@@ -146,7 +148,8 @@ export default class Fleet extends View {
       const s = this.state[key];
       const d = s?.error ? null : s?.data;
       const warn = this.warnings(m, s);
-      const worst = warn[0]?.level;
+      // Only real trouble colors the rail's dot; reboot and updates are routine.
+      const worst = warn.find((w) => !w.quiet)?.level;
       const mc = this.color(t, m.name);
       const active = spaces().find((p) => p.active)?.machine === m.name;
       const row = h_flex()
@@ -156,38 +159,39 @@ export default class Fleet extends View {
         .rounded(8)
         .items_center()
         .cursor_pointer()
-        .when(active, (el) => el.bg(t.selected))
+        .when(active && rail, (el) => el.bg(t.selected)) // the rail has no names to brighten
         .hover((st) => st.bg(t.hover))
         .tooltip(this.tip(m, s, warn))
         .on_click(() => this.go(m.name));
       if (rail) {
-        return row.justify_center().child(div().size(9).rounded(5).bg(worst ? t[worst] : mc));
+        // A 32 px cell, as ax-side's rail cells, so the highlight matches theirs.
+        return h_flex().flex_none().justify_center().child(row.w(32).rounded(6).justify_center()
+          .child(div().size(8).rounded(4).bg(worst ? t[worst] : mc)));
       }
       const loadHigh = d && d.cpus > 0 && d.load >= d.cpus;
       const diskLevel = d?.disk ? (d.disk.pct >= 90 ? "blocked" : d.disk.pct >= 80 ? "working" : null) : null;
       return row
         .px(8)
-        .gap(8)
+        .gap(7)
         .child(div().size(8).flex_none().rounded(4).bg(mc))
-        .child(div().flex_1().min_w(0).truncate().text_color(m.layout === "unavailable" ? t.dim : t.foreground).child(m.name ?? "This computer"))
-        .children(warn.map((w) =>
-          div().flex_none().px(5).h(17).flex().items_center().rounded(5).bg(t[w.level] + "26")
+        .child(div().flex_1().min_w(0).truncate().text_color(m.layout === "unavailable" ? t.dim : active ? t.foreground : t.muted).child(m.name ?? "This computer"))
+        .children(warn.map((w) => w.quiet
+          ? div().flex_none().text_size(w.size ?? 11).text_color(t.dim).child(w.text)
+          : div().flex_none().px(5).h(16).flex().items_center().rounded(5).bg(t[w.level] + "26")
             .text_size(10.5).font_semibold().text_color(t[w.level]).child(w.text)))
-        .when(Boolean(d?.disk), (el) => el.child(
-          div().flex_none().w(30).text_size(11).text_color(diskLevel ? t[diskLevel] : t.dim).child(`${d.disk.pct}%`)))
-        .when(d?.load !== undefined, (el) => el.child(
-          div().flex_none().w(30).text_size(11).text_color(loadHigh ? t.blocked : t.dim).child(d.load.toFixed(2))));
+        .when(Boolean(diskLevel), (el) => el.child(
+          div().flex_none().text_size(11).text_color(t[diskLevel]).child(`disk ${d.disk.pct}%`)))
+        .when(Boolean(loadHigh), (el) => el.child(
+          div().flex_none().text_size(11).text_color(t.blocked).child(`load ${d.load.toFixed(1)}`)));
     });
     return v_flex()
       .size_full()
       .bg(t.chrome)
       .text_size(12.5)
       .when(!rail, (el) => el.child(
-        h_flex().px(16).h(41).pt(14).pb(5).flex_none().items_center().justify_between()
-          .child(div().text_size(11.5).font_medium().text_color(t.dim).child("Fleet"))
-          .child(h_flex().gap(8).text_size(10.5).text_color(t.dim)
-            .child(div().w(30).child("disk"))
-            .child(div().w(30).child("load")))))
+        // As ax-side's Agents heading: 30 px high, 6 px below the top.
+        h_flex().px(16).h(30).mt(6).flex_none().items_center()
+          .child(div().text_size(11.5).font_medium().text_color(t.dim).child("Fleet"))))
       .child(v_flex().id("fleet-list").flex_1().min_h(0).px(rail ? 0 : 8).pt(rail ? 8 : 0).overflow_y_scrollbar().children(rows));
   }
 }

@@ -36,15 +36,23 @@ export default class SheetSide extends View {
       .when(Boolean(hint) && width >= 210, el => el.child(div().flex_none().text_size(11).child(hint)));
   }
 
-  top(t, narrow, mac, width) {
+  toggle(t, narrow) {
     const label = narrow ? "Expand sidebar" : sidebarMode() === "hide" ? "Hide sidebar" : "Fold sidebar";
-    const toggle = this.button(t, "sheet-sidebar-toggle", "sidebar", label,
-      toggleSidebar);
+    return this.button(t, "sheet-sidebar-toggle", "sidebar", label, toggleSidebar);
+  }
+
+  // AX: on the rail, macOS's window buttons fill the top row, so the expand
+  // button leads the Spaces part instead (the shipped mod puts "»" below the agents).
+  railToggleBelow(mac) {
+    return mac && !window()?.fullscreen && window()?.titlebar === "none";
+  }
+
+  top(t, narrow, mac, width) {
+    const toggle = this.toggle(t, narrow);
     const hasLights = mac && !window()?.fullscreen;
     if (narrow) {
-      // The bottom expand button stays clear of the native title bar at any zoom.
       const rail = h_flex().size_full().justify_center();
-      return hasLights && window()?.titlebar === "none" ? rail : rail.pt(11).items_center().child(toggle);
+      return this.railToggleBelow(mac) ? rail : rail.pt(11).items_center().child(toggle);
     }
 
     // The window buttons take this row's left side, so the search field sits under them.
@@ -114,6 +122,8 @@ export default class SheetSide extends View {
         if (e.pressed_button !== "left") this.cancelSpaceDrag(cx);
       })
       .when(searchRow, el => el.child(h_flex().flex_none().px(8).child(this.search(t, mac, width))))
+      .when(narrow && this.railToggleBelow(mac), el => el.child(h_flex().h(30).flex_none().justify_center().items_center()
+        .child(this.toggle(t, narrow))))
       .child(this.heading(t, narrow ? "" : "Spaces").mt(1).mx(narrow ? 0 : 8)
         .when(narrow, el => el.justify_center().px(0))
         .child(this.button(t, "sheet-new-space", "plus", "New space", () => run("space.new"))))
@@ -139,10 +149,7 @@ export default class SheetSide extends View {
         .tooltip("Older versions and agents inside tmux may not report it.")
         .child("Agents show up here once they report their status.")))
       .child(v_flex().id("sheet-agents").flex_1().min_h(0).px(narrow ? 0 : 8)
-        .overflow_y_scrollbar().mode("hover").children(this.agents.rows(t, narrow)))
-      .when(narrow, el => el.child(h_flex().h(28).flex_none().items_center().justify_center()
-        .child(div().id("sheet-agents-expand").text_color(t.dim).hover(s => s.text_color(t.foreground)).tooltip("Expand sidebar")
-          .on_click(toggleSidebar).child("»"))));
+        .overflow_y_scrollbar().mode("hover").children(this.agents.rows(t, narrow)));
   }
 
   render() {
