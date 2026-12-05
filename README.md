@@ -1,8 +1,11 @@
 # AX-Herdr
 
-A layout for the [Herdr](https://herdr.dev) desktop app: Herdr's own sheet
-design, plus machine-colored panes, a fleet panel with every machine's
-health, Jujutsu state in the spaces sidebar and a JJ side panel.
+A layout for the [Herdr](https://herdr.dev) desktop app, made for working
+in [Jujutsu](https://jj-vcs.github.io/jj/) repositories and colored with
+[AX-Monokai](https://github.com/alexbarton/ax-monokai): a JJ side panel
+for the focused repository, `jj` state in the spaces sidebar,
+machine-colored panes and a fleet panel with every machine's health, all
+on Herdr's own sheet design.
 
 ![AX-Herdr](ax-herdr/preview.png)
 

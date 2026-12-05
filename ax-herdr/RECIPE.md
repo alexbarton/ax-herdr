@@ -1,13 +1,11 @@
 # AX-Herdr
 
-A Herdr layout for people who work across several machines and in Jujutsu
-repositories. It keeps the shipped "Herdr" (`main`) layout's sheet design
-and adds three things: panes on another machine are tinted in that
-machine's color, so a shell on a server never looks like a local one; a
-fleet panel at the bottom of the sidebar shows every machine's health;
-and a JJ side panel shows the focused repository's Jujutsu state and acts
-on it. The spaces sidebar shows `jj` state instead of "(detached)", and
-the Dock icon counts the agents waiting for you.
+A Herdr layout for working in Jujutsu repositories, in AX-Monokai colors.
+A JJ side panel shows the focused repository's log and status and acts on
+it: new change, describe, bookmark, undo, push. The spaces sidebar shows
+each space's `jj` change instead of "(detached)". Panes on other machines
+are tinted in that machine's color, and a fleet panel shows every
+machine's health.
 
 ![AX-Herdr](preview.png)
 
