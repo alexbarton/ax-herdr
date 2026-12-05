@@ -1,0 +1,40 @@
+{
+  "place": "none",
+  "title": "AX tabs",
+  "cloned_from": {
+    "name": "sheet-tabs",
+    "version": "0.1.20"
+  },
+  "palette": [
+    {
+      "title": "New worktree\u2026",
+      "command": "ax-tabs.worktree-new",
+      "group": "Space",
+      "words": "git branch checkout"
+    },
+    {
+      "title": "Open worktree\u2026",
+      "command": "ax-tabs.worktree-open",
+      "group": "Space",
+      "words": "git branch checkout"
+    },
+    {
+      "title": "New JJ workspace\u2026",
+      "command": "ax-tabs.jj-workspace-new",
+      "group": "Space",
+      "words": "jujutsu jj workspace"
+    },
+    {
+      "title": "Open JJ workspace\u2026",
+      "command": "ax-tabs.jj-workspace-open",
+      "group": "Space",
+      "words": "jujutsu jj workspace"
+    },
+    {
+      "title": "Remove JJ workspace\u2026",
+      "command": "ax-tabs.jj-workspace-remove",
+      "group": "Space",
+      "words": "jujutsu jj workspace delete"
+    }
+  ]
+}

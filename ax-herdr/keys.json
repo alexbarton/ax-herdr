@@ -1,0 +1,11 @@
+{
+  "global": {
+    "cmd-shift-j": "ax-tabs.jj",
+    "cmd-alt-j": "ax-tabs.toggle-jj",
+    "cmd-alt-f": "ax-tabs.toggle-files",
+    "cmd-alt-c": "ax-tabs.toggle-changes"
+  },
+  "mod:ax-jj": {
+    "cmd-shift-j": "ax-jj.leave"
+  }
+}
