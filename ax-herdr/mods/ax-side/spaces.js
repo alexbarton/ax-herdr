@@ -589,6 +589,16 @@ export class SpaceList {
       .when(j.divergent, (el) => el.child(pill("divergent")));
   }
 
+  // AX: how many tabs a space has, as a small outlined number at the row's
+  // end; nothing for one tab, the usual case.
+  tabCount(w, t) {
+    const n = (w.tabs ?? []).length;
+    if (n < 2) return div();
+    return div().flex_none().px(4).h(15).flex().items_center().rounded(4)
+      .border(1).border_color(t.border).text_size(10).text_color(t.dim)
+      .tooltip(`${n} tabs`).child(String(n));
+  }
+
   row({ w, i, g, tree }, t, fill, fromIndex, sp) {
     const on = w.active;
     const emoji = EMOJI.exec(w.name)?.[0];
@@ -643,7 +653,8 @@ export class SpaceList {
           .when(!tree && !letters, el => el.child(h_flex().w(15).flex_none().items_center().justify_center()
             .child(emoji ? div().text_size(13).child(emoji) : div().size(9).rounded(3).bg(fill))))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.foreground : t.muted).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
-          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
+          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())
+          .child(this.tabCount(w, t)), // AX
       );
   }
 

@@ -5,7 +5,7 @@
 // when they are high (disk from 80%, load at the CPU count). Hover
 // for details; click to go to a space on that machine, or start one there.
 // probe.sh gathers the numbers on each machine. The colors come from
-// ax-pane's machines.js, which ax-pane publishes as shared "ax.machines".
+// ax-machines (shared "ax-machines.table").
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -26,17 +26,6 @@ function find(node, id) {
 
 // The sidebar's rail goes by its width, as in the shipped mods.
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
-
-// A machine's entry, as in ax-pane: from the table, else a color picked by
-// its name.
-function specFor(table, name) {
-  const spec = table.machines?.[name];
-  if (spec?.color || spec?.danger) return spec;
-  const auto = table.auto ?? [];
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-  return { ...spec, color: auto[h % auto.length] };
-}
 
 function parse(text) {
   const d = {};
@@ -115,9 +104,8 @@ export default class Fleet extends View {
 
   color(t, name) {
     if (!name) return t.dim;
-    const spec = specFor(shared("ax.machines") ?? {}, name);
-    if (spec.danger) return t.blocked;
-    return spec.color?.startsWith("#") ? spec.color : (t[spec.color] ?? t.accent);
+    const c = shared("ax-machines.table")?.[name]?.color;
+    return c?.startsWith("#") ? c : (t[c] ?? t.accent);
   }
 
   tip(m, s, warn) {

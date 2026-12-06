@@ -228,6 +228,14 @@
       },
       "edge": "bottom",
       "align": "end"
+    },
+    {
+      "id": "machines",
+      "content": {
+        "mod": "ax-machines"
+      },
+      "edge": "bottom",
+      "align": "end"
     }
   ],
   "children": [
@@ -391,13 +399,13 @@
                       },
                       "focus_lone": false,
                       "veil": 0.15,
-                      "lone": true,
+                      "lone": false,
                       "header": {
                         "content": {
                           "mod": "ax-pane"
                         },
                         "program_background": true,
-                        "height": 32
+                        "height": 24
                       }
                     }
                   }

@@ -3,9 +3,9 @@
 A Herdr layout for working in Jujutsu repositories, in AX-Monokai colors.
 A JJ side panel shows the focused repository's log and status and acts on
 it: new change, describe, bookmark, undo, push. The spaces sidebar shows
-each space's `jj` change instead of "(detached)". Panes on other machines
-are tinted in that machine's color, and a fleet panel shows every
-machine's health.
+each space's `jj` change instead of "(detached)". The tab bar says which
+machine and space you're on, and a fleet panel shows every machine's
+health.
 
 ![AX-Herdr](preview.png)
 
@@ -24,9 +24,10 @@ Left to right:
     prefix in magenta (`ansi5`), `●` when the working copy has changes
     (nothing when it's empty), `↑N` for commits below `@` not pushed to
     any remote, and red "conflict" or "divergent" pills. Git repositories
-    look as in the shipped sidebar. Only the shown space gets a row
-    background; the focused agent is marked by bright text, the others
-    are muted. Every agent section heading has a fold chevron.
+    look as in the shipped sidebar. A space with two or more tabs ends its
+    row with the count in a small outlined box (10 px, dim). Only the
+    shown space gets a row background; the focused agent is marked by
+    bright text, the others are muted. Every agent section heading has a fold chevron.
   - **Fleet** (190 px, at least 60 px): one 24 px row per machine, this
     computer first: a dot in the machine's color and its name (muted;
     bright for the shown space's machine), then only what needs
@@ -34,20 +35,30 @@ Left to right:
   - **Footer** (32 px): the shipped sidebar footer.
 - **Work area**, to the right:
   - **Tab bar** (46 px): the shipped sheet tab bar with panel buttons at
-    its right: Files, Changes and an always-shown **JJ**. Each tab shows
-    the key that selects it (`⌘1`…`⌘9`, from `keys.json`'s
-    `tab.select:N`) as a small outlined key cap after its name.
-  - **The tab's panes** on the terminal background, each with a 32 px
-    header. Panes are framed even when alone, 1 px apart; the focused one
-    gets a 1 px `accent` frame, the others fade by 15% (`veil`).
+    its right: Files, Changes and an always-shown **JJ**. Before the tabs,
+    a breadcrumb: for a space on another machine a 7 px dot in the
+    machine's color, its name (muted) and `›` (dim); a `danger` machine is
+    a solid red pill with `⚠` instead. Then the space's name in the
+    foreground color. Each tab shows the key that selects it as a dim
+    digit after its name (`1`…`9`, from `keys.json`'s `tab.select:N`),
+    and a split tab its pane count in the same outlined box as the
+    sidebar's tab counts. An unnamed shell tab is named after its folder:
+    nothing at the space's root (its digit tells it apart), the path below
+    the root, else the folder with `~`. The active tab's `×` shows only
+    while the pointer is on the tab.
+  - **The tab's panes** on the terminal background, 1 px apart. Only
+    split panes are framed and get a 24 px header; a tab's only pane has
+    neither. The focused split pane gets a 1 px `accent` frame, the others
+    fade by 15% (`veil`).
   - **Side panel** (428 px, 280–900 px, hidden until a panel button is
     used): Files, Changes or JJ, drawn without their own border.
   - An 8 px margin right of the panes and below the work area.
 
 **Pane headers:** program icon, title, folder (`~` for that machine's home)
-and git branch, as in the shipped header. A pane on another machine gets
-a pill with the machine's name and a header tinted in its color. A machine
-marked `danger` gets a red header and a warning sign in its pill.
+and git branch, on the terminal's own background. The focused pane's name
+is in the foreground color, the others' dim. Only a pane on a `danger`
+machine is marked here, with a red tint and a `⚠` pill; other machines
+are marked once, in the tab bar.
 
 **JJ panel** (`ax-jj`), top to bottom:
 
@@ -99,11 +110,14 @@ has matching themes for other terminals and editors.
   it selects that machine's first space, or starts one there. In the
   sidebar's rail only a dot per machine shows, in its color, or red when
   it's offline or has failed units.
-- **Machine colors:** the fleet dot and the pane tint use the same color.
-  A machine without an entry in `mods/ax-pane/machines.js` gets one from
-  `AUTO`, picked by a hash of its name, so it's the same everywhere.
-  `mods/ax-pane/machines.local.json` (optional) adds or overrides entries
-  on one computer: `{ "db1": { "danger": true } }`.
+- **Machine colors:** the fleet dot and the tab bar's breadcrumb use the
+  same color. A machine without an entry in
+  `mods/ax-machines/machines.json` gets one from its `auto` list, picked
+  by a hash of its name, so it's the same everywhere.
+  `mods/ax-machines/machines.local.json` (optional) adds or overrides
+  entries on one computer: `{ "db1": { "danger": true } }`. Saving either
+  file applies it at once. Red is left out of the colors: it means
+  `danger`.
 - **Folded sidebar:** on macOS the window buttons take the rail's top
   row, so the expand button is the first row below them.
 - **Side panel:** a panel button shows that panel, or hides the side
@@ -153,8 +167,9 @@ has matching themes for other terminals and editors.
   `sidebar-footer`) and `work` column (`tabs`, `work-body` row with the
   `sheet` row of `main` (the tab block) and `panel` column with the
   `panel-body` stack of `files`, `changes` and `jj`, then `work-bottom`).
-  One floating block, `badge` (`ax-badge`), renders an empty `div()` and
-  so never shows. Its preview is `layouts/AX-Herdr.svg`.
+  Two floating blocks, `badge` (`ax-badge`) and `machines`
+  (`ax-machines`), render an empty `div()` and so never show. Its
+  preview is `layouts/AX-Herdr.svg`.
 - **Theme** `themes/ax-monokai.json`, generated by `make` in
   [alexbarton/ax-monokai](https://github.com/alexbarton/ax-monokai) as `out/herdr-app.json`.
 - **Mods:**
@@ -167,12 +182,17 @@ has matching themes for other terminals and editors.
     `changes`, `jj`): wins over the shared `workspace.panels`; JJ is
     always offered, last. Commands `ax-tabs.jj`, `ax-tabs.toggle-jj`,
     `-files`, `-changes`, and the palette entries in its `mod.json`.
-  - `ax-pane` (clone of `sheet-pane`): the pane header. Publishes its
-    machine table as shared `ax.machines`; reads each machine's home once
-    (`exec ... { on }`) into shared `ax-pane.homes`.
+    Adds `breadcrumb()`, `tabName()` (with `shellPlace()`; the space's
+    root is `git rev-parse --show-toplevel` of its first pane's folder,
+    asked once per folder) and `paneCount()` (from `panes()`).
+  - `ax-machines`: publishes shared `ax-machines.table`, `{ color, label,
+    danger, home }` for every machine in `machines()` and in its files;
+    asks each machine's `$HOME` once it's reachable (`exec ... { on }`).
+  - `ax-pane` (clone of `sheet-pane`): the pane header; machine marks and
+    homes from `ax-machines.table`.
   - `ax-fleet`: runs `probe.sh` (POSIX `sh`, Linux and macOS) on each
-    machine with `exec("sh", ["-c", ...], { on })`; colors from shared
-    `ax.machines`.
+    machine with `exec("sh", ["-c", ...], { on })`; colors from
+    `ax-machines.table`.
   - `ax-badge`: `setBadge()` from `agents()`.
   - `ax-jj`, `ax-jj-describe` (dialog), `ax-jj-workspace` (dialog): run
     `jj` with `exec`; the dialog sets shared `ax-jj.described` and
@@ -193,19 +213,22 @@ has matching themes for other terminals and editors.
 - **It runs programs:** `ax-fleet` runs `probe.sh` on every machine
   Herdr knows (`df`, `uptime`, `nproc` or `sysctl`, `systemctl`,
   `apt list --upgradable` or `brew outdated`, both from local package
-  data), `ax-side` and `ax-jj` run
-  `jj` and `git`, `ax-jj` pushes with `jj git push` (after a dry run you
+  data), `ax-machines` runs `sh` there for `$HOME`, `ax-side` and
+  `ax-jj` run `jj` and `git`, `ax-tabs` runs `git rev-parse`, `ax-jj`
+  pushes with `jj git push` (after a dry run you
   confirm) and starts agents. No mod calls `fetch`; besides the
   repositories (and their `.jj/repo` link), they read only files in
-  Herdr's home (`settings.json`, `probe.sh`, `machines.local.json`).
+  Herdr's home (`settings.json`, `probe.sh`, `machines.json`,
+  `machines.local.json`).
 - Needs `jj` on every machine whose repositories you open; without it the
   JJ panel and the sidebar's `jj` state stay empty, Git repos are fine.
-- Mods can't import each other's files, so `ax-pane` publishes its
-  machine table as shared `ax.machines` and `ax-fleet` reads it; both
-  have the same small `specFor()`. Without `ax-pane` shown, every fleet
-  dot is `accent`.
+- Mods can't import each other's files, so `ax-machines` publishes the
+  machine table as shared state and `ax-tabs`, `ax-pane` and `ax-fleet`
+  only read it. Until it has, a remote space's breadcrumb shows its name
+  only and fleet dots are `accent`.
 - A mod only runs while its block is shown; a hidden block never starts.
-  `ax-badge` therefore floats and renders an empty `div()`.
+  `ax-badge` and `ax-machines` therefore float and render an empty
+  `div()`.
 - An element removed under the pointer never reports that it was left:
   `ax-jj` drops its hover state whenever the view changes, or copy icons
   stick.
@@ -220,11 +243,14 @@ has matching themes for other terminals and editors.
 
 ## Done when
 
-- `herdr-app check` passes for each of the eight mods.
+- `herdr-app check` passes for each of the nine mods.
 - `layout.switch {"name": "AX-Herdr"}` shows the sidebar with Spaces,
   Agents, Fleet and the footer, and `herdr-app status` lists no errors.
-- A pane on another machine has a tinted header with the machine's name;
-  the same machine's fleet dot has that color.
+- A space on another machine shows a dot and the machine's name before
+  the tabs; the same machine's fleet dot has that color.
+- Splitting a pane gives both panes a header and the tab a `2` box;
+  closing one removes them. A space with two tabs shows `2` in the
+  sidebar.
 - The fleet lists this computer first; a machine whose disk is at least
   80% full shows `disk N%` within 30 seconds, others only their name.
 - An agent that becomes blocked puts "1" on the Dock icon.

@@ -1,14 +1,12 @@
 import { View, div, svg, image } from "gpui-kit";
 import { Button, h_flex, Scrollbar, ScrollHandle } from "gpui-base";
-import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, props, nextCommand, keys } from "herdr";
+import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, props, nextCommand, keys, exec, home } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
 
 
 // Same as the agents mod: drops a status glyph, keeps a leading bracket or quote.
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 const TAB_HEIGHT = 35;
-// AX: "cmd-1" → "⌘1", for the key hints on the tabs.
-const MOD = { cmd: "⌘", ctrl: "⌃", alt: "⌥", shift: "⇧" };
 
 // A tab Herdr named (unnamed, or after its program) follows its agent's live
 // title, as the agents list does; a name the person gave stays.
@@ -21,6 +19,56 @@ function label(tab, lead) {
   const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
   const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
   return (tab.name === prog || !tab.named) && telling ? live : base;
+}
+
+// AX: an unnamed tab at a shell prompt is named after where it is: nothing at
+// the space's root (its digit tells the tabs apart), the path below the
+// root, else the folder with "~". null: not such a tab, label() names it.
+function shellPlace(tab, lead, root, h) {
+  if (tab.named || lead?.program?.agent || !lead?.program?.shell || !lead.cwd) return null;
+  if (root && lead.cwd === root) return "";
+  if (root && lead.cwd.startsWith(root + "/")) return lead.cwd.slice(root.length + 1);
+  return shortPath(lead.cwd, h);
+}
+
+// AX: a tab's name and tooltip: shellPlace(), else label(). A shell at the
+// root keeps its number as name when it shows no digit (compact, squeezed).
+function tabName(tab, lead, root, h, digit) {
+  const place = shellPlace(tab, lead, root, h);
+  const name = place === "" ? (digit ? "" : tab.name) : place ?? label(tab, lead);
+  return { name, tip: name || `${lead.program?.name ?? "Shell"} · ${shortPath(lead.cwd, h)}` };
+}
+
+function shortPath(cwd, h) {
+  if (!h) return cwd;
+  return cwd === h ? "~" : cwd.startsWith(h + "/") ? "~" + cwd.slice(h.length) : cwd;
+}
+
+// AX: how many panes a split tab has, as the spaces sidebar shows its tab
+// counts: a small outlined number, in the key digit's color.
+function paneCount(n, t, color) {
+  return div().flex_none().px(4).h(15).flex().items_center().rounded(4)
+    .border(1).border_color(t.border).text_size(10).text_color(color)
+    .tooltip(`${n} panes`).child(String(n));
+}
+
+// AX: where the tabs are, as a breadcrumb before them: another machine
+// quietly ("● build ›"; a danger machine as a red pill), then the space's
+// name, which a tab at the root leaves out.
+function breadcrumb(t, space, compact) {
+  const name = space.machine;
+  // From ax-machines; until it has published, a remote space shows its name only.
+  const spec = name ? shared("ax-machines.table")?.[name] ?? { label: name } : null;
+  const label = spec?.label;
+  const color = spec?.color?.startsWith("#") ? spec.color : t[spec?.color] ?? t.accent;
+  return h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center().gap(6).pr(10).text_size(12.5)
+    .when(Boolean(spec) && !spec.danger, el => el
+      .child(div().size(7).flex_none().rounded(4).bg(color))
+      .child(div().min_w(0).max_w(compact ? 70 : 140).truncate().text_color(t.muted).child(label))
+      .child(div().flex_none().text_color(t.dim).child("›")))
+    .when(Boolean(spec?.danger), el => el.child(div().flex_none().px(6).h(20).max_w(compact ? 90 : 160).flex().items_center().rounded(5)
+      .bg(color).font_semibold().text_color(inkOn(color)).truncate().child("⚠ " + label)))
+    .child(div().min_w(0).max_w(compact ? 80 : 180).truncate().font_medium().text_color(t.foreground).child(space.name));
 }
 
 // Black or white text, whichever reads better on a program's background.
@@ -71,6 +119,7 @@ export default class Tabs extends View {
     this.pressed = null;
     this.scroll = ScrollHandle.new();
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
+    this.roots = {};
     if (checking()) return;
     // AX: "ax-tabs.jj" (a key): show the JJ panel and give it the keyboard.
     // Mod commands reach shown copies only: ask once the panel has drawn.
@@ -197,6 +246,24 @@ export default class Tabs extends View {
     }
   }
 
+  // AX: the space's root for shellPlace(): the git top of its first pane's
+  // folder (colocated jj repos too), else that folder. Asked once per folder;
+  // the folder itself stands in until git answers.
+  rootOf(on, cwd, cx) {
+    if (!cwd) return null;
+    const key = JSON.stringify([on, cwd]);
+    if (key in this.roots) return this.roots[key];
+    this.roots[key] = cwd;
+    if (!checking()) cx.spawn(async (cx) => {
+      try {
+        const r = await exec("git", ["rev-parse", "--path-format=absolute", "--show-toplevel"], { cwd, on, timeout: 10000 });
+        const top = r.stdout.replace(/\n$/, "");
+        if (r.code === 0 && top && top !== cwd) { this.roots[key] = top; cx.notify(); }
+      } catch {}
+    });
+    return cwd;
+  }
+
   render(cx) {
     const t = theme();
     const space = spaces().find(p => p.active);
@@ -251,27 +318,34 @@ export default class Tabs extends View {
     const sheetColor = (onSheet.find(p => p.zoomed) ?? (onSheet.length === 1 ? onSheet[0] : null))?.program_background ?? null;
     const sheetInk = sheetColor && inkOn(sheetColor);
     const closeInk = sheetColor && mix(sheetColor, sheetInk, 0.78);
-    // AX: each tab shows the key that selects it (tab.select counts unsettled tabs only).
+    // AX: each tab shows, as a dim digit, the key that selects it ("cmd-1" → "1";
+    // tab.select counts unsettled tabs only). Only tabs with a binding get one.
     const shortcuts = new Map(keys()
       .filter(k => k.section === "global" && /^tab\.select:\d+$/.test(k.action))
-      .map(k => [Number(k.action.split(":")[1]), k.keys.split("-").map(p => MOD[p] ?? p.toUpperCase()).join("")]));
+      .map(k => [Number(k.action.split(":")[1]), k.keys.split("-").pop().toUpperCase()]));
     let ordinal = 0;
     const hints = new Map(compact ? [] : shown.filter(tab => !tab.settled).map(tab => [tab.id, shortcuts.get(++ordinal)]));
-    const keyHint = c => div().flex_none().h(17).px(4).flex().items_center().rounded(4)
-      .border(1).border_color(c.active && sheetColor ? mix(sheetColor, sheetInk, 0.25) : t.border)
-      .text_size(10.5).text_color(c.active && sheetColor ? mix(sheetColor, sheetInk, 0.6) : c.active ? t.muted : t.dim)
+    const keyHint = c => div().flex_none().text_size(11)
+      .text_color(c.active && sheetColor ? mix(sheetColor, sheetInk, 0.45) : t.dim)
       .child(hints.get(c.id));
+    // AX: shell tabs are named after their folder, relative to the space's root.
+    const machine = space?.machine ?? null;
+    const firstPane = shown.length ? allPanes.find(p => p.tab === shown[0].id) : null;
+    const spaceRoot = firstPane ? this.rootOf(machine, firstPane.cwd, cx) : null;
+    const homeDir = machine ? shared("ax-machines.table")?.[machine]?.home : home();
     const foot = side => svg(`mods/ax-tabs/foot-${side}.svg`).size(9).absolute().bottom(0).text_color(sheetColor ?? t.background);
+    const panesOf = c => allPanes.filter(p => p.tab === c.id).length; // AX
     const item = (c, i) => {
       const lead = allPanes.find(p => p.tab === c.id && p.program?.agent) ?? allPanes.find(p => p.tab === c.id);
       const program = lead?.program;
-      const name = label(c, lead);
       const programSheet = c.active && sheetColor;
       const ink = c.active ? sheetInk ?? t.foreground : t.muted;
       const squeeze = c.active && narrowTab;
+      const { name, tip } = tabName(c, lead, spaceRoot, homeDir, !squeeze && hints.get(c.id)); // AX
       const tab = h_flex().id(`tab-${c.id}`).h(TAB_HEIGHT).px(squeeze ? 4 : 13).gap(squeeze ? 4 : 7).rounded_t(9).items_center().flex_none().text_size(12.5)
         .when(c.active, el => el.bg(sheetColor ?? t.background).font_medium()
-          .when(Number.isFinite(tabWidth), tab => tab.max_w(Math.max(0, tabWidth - (compact ? 0 : 18))).tooltip(name)))
+          .when(Number.isFinite(tabWidth), tab => tab.max_w(Math.max(0, tabWidth - (compact ? 0 : 18))).tooltip(tip))) // AX: tip
+        .when(!c.active, el => el.tooltip(tip)) // AX
         .when(!programSheet, el => el.hover(s => s.bg(t.hover)))
         .text_color(ink)
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = c.id; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
@@ -283,12 +357,16 @@ export default class Tabs extends View {
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(div().flex_none().opacity(c.active ? 1 : 0.6)
           .child(program.tint ? svg(program.icon).size(14).text_color(ink) : image(program.icon).size(14))))
-        .child(div().min_w(0).max_w(170).truncate().child(name))
+        .when(name !== "", el => el.child(div().min_w(0).max_w(170).truncate().child(name))) // AX: may be empty
         .when(!squeeze && Boolean(hints.get(c.id)), el => el.child(keyHint(c)))
+        .when(!squeeze && panesOf(c) > 1, el => el.child(paneCount(panesOf(c), t, c.active && sheetColor ? mix(sheetColor, sheetInk, 0.45) : t.dim))) // AX
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
         .when(!squeeze && c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(!squeeze && (c.status === "blocked" || c.status === "done"), el => el.child(div().size(6).rounded(3).bg(t[c.status])))
-        .when(c.active && !squeeze, el => el.child(div().id(`close-${c.id}`).flex_none().text_color(closeInk ?? t.dim).hover(s => s.text_color(ink))
+        // AX: the active tab's × shows only while the pointer is on the tab; its room stays.
+        .when(c.active, el => el.on_hover((hovered, cx) => { this.hoverTab = hovered ? c.id : null; cx.notify(); }))
+        .when(c.active && !squeeze && this.hoverTab !== c.id, el => el.child(div().size(12).flex_none()))
+        .when(c.active && !squeeze && this.hoverTab === c.id, el => el.child(div().id(`close-${c.id}`).flex_none().text_color(closeInk ?? t.dim).hover(s => s.text_color(ink))
           .accessibility_label("Close tab").tooltip("Close tab")
           .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))));
       return h_flex().id(`tab-slot-${c.id}`).relative().h(TAB_HEIGHT).items_start().flex_none()
@@ -325,6 +403,7 @@ export default class Tabs extends View {
           .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).focus(s => s.bg(t.selected))
           .accessibility_label("Show sidebar").tooltip("Show sidebar").on_mouse_down("left", stop)
           .on_click(toggleSidebar).child(svg("mods/workspace-chrome/sidebar.svg").size(15)))))
+      .when(Boolean(space), el => el.child(breadcrumb(t, space, compact))) // AX
       .child(div().relative().flex_initial().min_w(0).h_full()
         .child(h_flex().id("tab-scroll").h_full().items_end().overflow_x_scroll().track_scroll(this.scroll)
           .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })

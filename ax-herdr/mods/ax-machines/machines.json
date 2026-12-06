@@ -1,0 +1,15 @@
+{
+  "machines": {
+    "prod": {
+      "label": "PROD",
+      "danger": true
+    }
+  },
+  "auto": [
+    "ansi12",
+    "ansi10",
+    "ansi13",
+    "ansi11",
+    "ansi14"
+  ]
+}
