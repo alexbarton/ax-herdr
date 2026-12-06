@@ -39,8 +39,37 @@ panel runs `ax-herdr/mods/ax-fleet/probe.sh` on every machine Herdr knows,
 and the JJ panel runs `jj` (including `jj git push`, after you confirm a
 dry run) and can start agents. See "Watch out" in the recipe.
 
-To color your machines, edit `mods/ax-pane/machines.js`, or put
-per-computer entries in `mods/ax-pane/machines.local.json`.
+To color your machines, put per-computer entries in
+`mods/ax-machines/machines.local.json`, e.g.
+`{ "db1": { "danger": true } }`; `mods/ax-machines/machines.json` holds
+the defaults.
+
+## Update
+
+Herdr doesn't update layouts added from herdr.dev: fetch this repository
+again and replace the files. Ask the coding agent in Herdr:
+
+```text
+Update the layout herdr.dev/layouts/alexbarton/ax-herdr: replace my
+AX-Herdr layout, ax-monokai theme and ax-* mods with the new ones, keep
+mods/ax-machines/machines.local.json, and merge the new keys.json.
+```
+
+Or by hand:
+
+1. Replace `layouts/AX-Herdr.json`, `layouts/AX-Herdr.svg` and
+   `themes/ax-monokai.json` with the new ones.
+2. Replace each `mods/ax-*` folder as a whole, so that files removed
+   upstream go too. Keep `mods/ax-machines/machines.local.json`.
+3. Merge `ax-herdr/keys.json` into yours again: new keys only arrive this
+   way.
+4. Run `herdr-app check` for each mod.
+
+Sizes, folds and options you set in the window are kept. Changes made in
+the files themselves are lost, so put your machine colors in
+`machines.local.json`, not `machines.json`. See the
+[commit log](https://github.com/alexbarton/ax-herdr/commits/main) for
+what changed.
 
 ## Theme
 
