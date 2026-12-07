@@ -5,7 +5,7 @@ A JJ side panel shows the focused repository's log and status and acts on
 it: new change, describe, bookmark, undo, push. The spaces sidebar shows
 each space's `jj` change instead of "(detached)". The tab bar says which
 machine and space you're on, and a fleet panel shows every machine's
-health.
+health. `cmd-p` goes to any pane on any machine, or back to the last one.
 
 ![AX-Herdr](preview.png)
 
@@ -87,6 +87,31 @@ revision's whole description in the terminal font, no wrapping, a guide
 line after column 75, and a subject counter that turns orange past 50
 and red past 72 characters.
 
+**Go to dialog** (`ax-picker`, `cmd-p`): a popup 640 px wide, 84 px below
+the window's top, with its own frame (14 px corners, 1 px `border`,
+`popover` background, a large shadow). A search field, then one 48 px row
+per pane, seven rows before the list scrolls, then a footer of keycaps
+(↑ ↓ Navigate, ↩ Go, Esc Close, ⌘P ↩ Back and forth) on a faint wash.
+Each row has the space's mark on the left, as the sidebar draws it (same
+color; a dot, or the letter square with "letter" space marks), then two
+lines:
+
+- The pane's title: the name someone gave it; a shell's folder (`~` for
+  that machine's home); else the program's own title when it tells more
+  than its name (an agent's task, tmux's window); else the program's
+  name.
+- Below, 12 px and dim: the program's icon and name (a shell's icon
+  alone, and no name when it's already the title), a server icon and the
+  machine for a space on another machine (nothing for this computer),
+  then the space and, in a space with several tabs, `› tab N` or the
+  tab's name.
+
+On the right, a spinner for a working agent, a red "needs you" pill for
+a blocked one, a green dot for a done one. The selected row has the
+`selected` background, and its space mark a light ring. After the panes,
+"New tab" (in the shown space) and "New space" (on the shown space's
+machine), each with a `+` and where it goes.
+
 **Theme** `ax-monokai`: Monokai colors on `#272822`, chrome `#1e1f1c`,
 working `#fd971f`, blocked `#f92672`, done `#a6e22e`. It's the Herdr build
 (`out/herdr-app.json`) of [AX-Monokai](https://github.com/alexbarton/ax-monokai), which
@@ -138,16 +163,31 @@ has matching themes for other terminals and editors.
   with a task about the revision: review it, write its commit message, or
   explain it. Hovering a change or commit ID shows a copy icon after it;
   the footer says "Copied <id>" for 2 seconds.
-- **Keys:** `cmd-shift-j` shows the JJ panel and gives it the keyboard;
-  inside, `cmd-shift-j` goes back to the pane. `cmd-alt-j`, `cmd-alt-f`
-  and `cmd-alt-c` toggle the JJ, Files and Changes panels without taking
-  the keyboard. In the panel, `?` lists its keys: `1` `2` Status/Log,
-  `j` `k` or arrows to move, `⏎` to open, `d` set, `⇧D` describe…, `n`
-  new, `u` `⇧U` undo/redo, `b` bookmark, `y` `⇧Y` copy change/commit ID,
-  `p` push, `a` ask an agent, `/` revset, `r` refresh, `⎋` back, then to
-  the terminal. In the dialog, `⌘⏎` saves and `Esc` cancels.
-  `cmd-w` and `cmd-shift-w` close any dialog or popup that has the
-  keyboard, rather than the tab or pane behind it.
+- **Go to:** opens on the pane you were in before, so `cmd-p`, `↩`
+  goes back and forth. Then panes that need you (blocked, then done), the
+  other panes you were in lately (newest first), the rest in sidebar
+  order; the pane you're in isn't listed. Typing filters: every word must
+  appear in the pane's machine ("this computer" or "local" for this one),
+  space, tab name, title, program or folder; rows whose title matches
+  come first, and the first row is selected. "New tab" stays only while
+  the filter matches the shown space's name or machine. A filter naming
+  machines shows "New space" for each of them instead, marked
+  "connecting…" or "unavailable" when it isn't ready. When no pane
+  matches, the other words name the new space: `prod notes` offers New
+  space "notes" on the machine prod. ↑ ↓ move (round the ends), hovering
+  selects, ↩ or a click goes there (zooming the pane first if another
+  pane of its tab is zoomed), Esc closes.
+- **Keys:** `cmd-p` opens Go to. `cmd-shift-j` shows the JJ panel and
+  gives it the keyboard; inside, `cmd-shift-j` goes back to the pane.
+  `cmd-alt-j`, `cmd-alt-f` and `cmd-alt-c` toggle the JJ, Files and
+  Changes panels without taking the keyboard. In the panel, `?` lists
+  its keys: `1` `2` Status/Log, `j` `k` or arrows to move, `⏎` to open,
+  `d` set, `⇧D` describe…, `n` new, `u` `⇧U` undo/redo, `b` bookmark,
+  `y` `⇧Y` copy change/commit ID, `p` push, `a` ask an agent, `/`
+  revset, `r` refresh, `⎋` back, then to the terminal. In the dialog,
+  `⌘⏎` saves and `Esc` cancels. `cmd-w` and `cmd-shift-w` close any
+  dialog or popup that has the keyboard, rather than the tab or pane
+  behind it.
 - **Palette:** "New worktree…", "Open worktree…" (the shipped dialog),
   and "New JJ workspace…", "Open JJ workspace…", "Remove JJ workspace…"
   (`ax-jj-workspace`). New runs `jj workspace add` into
@@ -184,7 +224,18 @@ has matching themes for other terminals and editors.
     `-files`, `-changes`, and the palette entries in its `mod.json`.
     Adds `breadcrumb()`, `tabName()` (with `shellPlace()`; the space's
     root is `git rev-parse --show-toplevel` of its first pane's folder,
-    asked once per folder) and `paneCount()` (from `panes()`).
+    asked once per folder) and `paneCount()` (from `panes()`). Its
+    `keepRecent()`, run on every render, keeps the panes you were in
+    (newest first, up to 30) in shared `ax-tabs.recent` for Go to; a pane
+    of a machine whose layout hasn't loaded yet (ids `<machine>/<pane>`)
+    stays in it.
+  - `ax-picker`, the Go to dialog, opened with `mod.open`: a popup
+    (`frame: "none"`) that draws its own frame. Reads `panes()`,
+    `spaces()`, `machines()`, `focused()` and the shared `space.colors`
+    (assigned by `ax-side`; the picker only reads them) and
+    `ax-tabs.recent`; runs `pane.zoom`, `pane.focus`, `tab.new` and
+    `space.new {machine, name}`. `list.js` draws the rows absolutely
+    placed in a clipped strip that keeps the selected row in view.
   - `ax-machines`: publishes shared `ax-machines.table`, `{ color, label,
     danger, home }` for every machine in `machines()` and in its files;
     asks each machine's `$HOME` once it's reachable (`exec ... { on }`).
@@ -200,11 +251,12 @@ has matching themes for other terminals and editors.
 - **Shipped mods used:** `files`, `changes`, `worktree`, `menu`,
   `new-menu`, `machine-add`, `agents`, and icons from `workspace-chrome`
   and `pane`.
-- **Keys** in `keys.json`: the `ax-tabs.*` bindings and the `mod:ax-jj`
-  section; for the dialogs and popups (`ax-jj-describe`,
-  `ax-jj-workspace`, and the shipped `confirm`, `help`, `machine-add`,
-  `menu`, `new-menu`, `picker`, `prompt`, `worktree`), a `mod:<name>`
-  section each that maps `cmd-w` and `cmd-shift-w` to `overlay.close`.
+- **Keys** in `keys.json`: the `ax-tabs.*` bindings, `cmd-p`
+  (`mod.open:ax-picker`) and the `mod:ax-jj` section; for the dialogs
+  and popups (`ax-jj-describe`, `ax-jj-workspace`, `ax-picker`, and the
+  shipped `confirm`, `help`, `machine-add`, `menu`, `new-menu`,
+  `prompt`, `worktree`), a `mod:<name>` section each that maps `cmd-w`
+  and `cmd-shift-w` to `overlay.close`.
   A key in a `mod:<name>` section applies only while that mod has the
   keyboard, so these never change keys elsewhere.
 
@@ -236,14 +288,21 @@ has matching themes for other terminals and editors.
   (`TERMINAL_LINE`); adjust it for a font with other metrics.
 - WIP commits get a pill but aren't refused by the panel: set jj's
   `git.private-commits = 'subject(glob:"WIP*")'` for that.
-- The worktree palette entries only work while `ax-tabs` is shown.
+- The worktree palette entries only work while `ax-tabs` is shown, and
+  so does Go to's recent order: in another layout `cmd-p` lists the panes
+  in sidebar order.
+- Go to takes a filter word as a machine when it's part of a machine's
+  name, so with a machine `db1` the word `db` picks it rather than
+  naming a new space.
+- Go to's emoji pattern for space marks is a copy of `ax-side`'s; keep
+  them alike, or a space named with an emoji gets different marks.
 - Shipped `main` updates don't reach this clone; compare with the new
   `main`, `sheet-tabs`, `sheet-pane` and `sheet-side` after a Herdr update.
 - The keys are macOS keys (`cmd-…`); on Linux, rebind them.
 
 ## Done when
 
-- `herdr-app check` passes for each of the nine mods.
+- `herdr-app check` passes for each of the ten mods.
 - `layout.switch {"name": "AX-Herdr"}` shows the sidebar with Spaces,
   Agents, Fleet and the footer, and `herdr-app status` lists no errors.
 - A space on another machine shows a dot and the machine's name before
@@ -261,3 +320,7 @@ has matching themes for other terminals and editors.
   panel.
 - With the Describe dialog or the worktree dialog open, `cmd-w` closes
   only the dialog; the tab behind it stays.
+- `cmd-p`, `↩` goes to the pane you were in before; doing it again comes
+  back. A space on another machine shows its machine on its panes' rows;
+  typing that machine's name leaves only its panes and a "New space" on
+  it.

@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { Button, h_flex, Scrollbar, ScrollHandle } from "gpui-base";
-import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, props, nextCommand, keys, exec, home } from "herdr";
+import { spaces, panes, focused, machines, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, props, nextCommand, keys, exec, home } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
 
 
@@ -113,6 +113,20 @@ const DIALOGS = {
   "jj-workspace-open": ["ax-jj-workspace", "open", 560, 480],
   "jj-workspace-remove": ["ax-jj-workspace", "remove", 460, 270],
 };
+
+// The panes you were in, the one you're in first, for ax-picker's order
+// (⌘P, Enter goes back): kept here, as the tab bar always shows and
+// re-renders on every focus change, so every way of moving counts. A
+// closed pane leaves it; one on a machine whose layout hasn't loaded yet
+// (ids there are "<machine>/<pane>") stays until it has.
+const RECENT = 30;
+function keepRecent() {
+  const here = focused()?.pane, open = new Set(panes().map(p => p.pane)), was = shared("ax-tabs.recent") ?? [];
+  const ready = new Set(machines().filter(m => m.layout === "ready").map(m => m.name));
+  const known = p => !p.includes("/") || ready.has(p.slice(0, p.indexOf("/")));
+  const next = [...(here ? [here] : []), ...was.filter(p => p !== here)].filter(p => open.has(p) || !known(p)).slice(0, RECENT);
+  if (next.length !== was.length || next.some((p, i) => p !== was[i])) setShared("ax-tabs.recent", next);
+}
 
 export default class Tabs extends View {
   init(_props, cx) {
@@ -265,6 +279,7 @@ export default class Tabs extends View {
   }
 
   render(cx) {
+    keepRecent();
     const t = theme();
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];

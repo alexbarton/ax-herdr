@@ -1,5 +1,6 @@
 {
   "global": {
+    "cmd-p": "mod.open:ax-picker",
     "cmd-shift-j": "ax-tabs.jj",
     "cmd-alt-j": "ax-tabs.toggle-jj",
     "cmd-alt-f": "ax-tabs.toggle-files",
@@ -13,6 +14,10 @@
     "cmd-shift-w": "overlay.close"
   },
   "mod:ax-jj-workspace": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:ax-picker": {
     "cmd-w": "overlay.close",
     "cmd-shift-w": "overlay.close"
   },
@@ -33,10 +38,6 @@
     "cmd-shift-w": "overlay.close"
   },
   "mod:worktree": {
-    "cmd-w": "overlay.close",
-    "cmd-shift-w": "overlay.close"
-  },
-  "mod:picker": {
     "cmd-w": "overlay.close",
     "cmd-shift-w": "overlay.close"
   },

@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Go to",
+  "overlay": {
+    "kind": "popup",
+    "frame": "none",
+    "at": "top",
+    "offset": 84,
+    "width": 640,
+    "height": 520
+  }
+}
