@@ -147,7 +147,8 @@ export default class Fleet extends View {
         .rounded(8)
         .items_center()
         .cursor_pointer()
-        .when(active && rail, (el) => el.bg(t.selected)) // the rail has no names to brighten
+        // the rail has no names to brighten; expanded, the active tab's fill
+        .when(active, (el) => el.bg(rail ? t.selected : t.background))
         .hover((st) => st.bg(t.hover))
         .tooltip(this.tip(m, s, warn))
         .on_click(() => this.go(m.name));

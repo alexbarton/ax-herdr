@@ -196,10 +196,10 @@ export class AgentList {
     const full = byPriority || a.pinned;
     const title = full ? a.space_name || label : detail ?? (/^\d+$/.test(label) ? a.program?.name || label : label);
     const helperStatus = members.reduce((top, kid) => urgency(kid.status) > urgency(top) ? kid.status : top, null);
-    // AX: the focused agent is marked by bright text only; the selected
-    // background stays the Spaces list's, so only one row is lit.
+    // AX: the focused agent has bright text and the active tab's fill
+    // (`background`), weaker than the Spaces list's `selected` row.
     return h_flex().id(`agent-${a.address}`).h(30).px(8).gap(7).rounded(7).flex_none().items_center()
-      .hover(s => s.bg(t.hover)).cursor_pointer()
+      .when(a.focused, el => el.bg(t.background)).hover(s => s.bg(t.hover)).cursor_pointer()
       .tooltip([a.space_name, detail, machine].filter(Boolean).join(" · "))
       .on_hover((over, cx) => {
         if (over) this.hovered = a.address;

@@ -74,14 +74,17 @@ export class SidebarMenu {
     cx.spawn(async cx => {
       try {
         const on = space.machine;
-        const [top, common] = await Promise.all([
+        const [top, common, jj] = await Promise.all([ // AX
           exec("git", ["rev-parse", "--path-format=absolute", "--show-toplevel"], { cwd, on }),
           exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, on }),
+          // AX: a jj repo gets JJ workspace items instead of worktree ones.
+          exec("jj", ["--ignore-working-copy", "root"], { cwd, on }).catch(() => null), // AX
         ]);
+        this.jj = jj?.code === 0; // AX
         if (top.code === 0 && common.code === 0) {
           this.git = common.stdout.replace(/\n$/, "") === `${top.stdout.replace(/\n$/, "")}/.git` ? "main" : "linked";
-          cx.notify();
-        }
+        } // AX: cx.notify() moved below
+        if (this.git || this.jj) cx.notify(); // AX
       } catch {}
     });
   }
@@ -121,10 +124,22 @@ export class SidebarMenu {
         ...(action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }),
         props: { space: id, action } });
     } });
+    // AX: the JJ workspace dialog, sized as ax-tabs' DIALOGS. In a colocated
+    // repo a secondary jj workspace is a linked git worktree.
+    const SIZES = { new: [460, 340], open: [560, 480], remove: [460, 270] };
+    const workspace = (label, action) => ({ label, icon: "git-branch", action: () => {
+      closeOverlay(props().overlay);
+      const [width, height] = SIZES[action];
+      openOverlay({ mod: "ax-jj-workspace", kind: "dialog", width, height, props: { space: id, action } });
+    } });
+    const vcs = this.jj // AX
+      ? [workspace("New JJ workspace", "new"), workspace("Open JJ workspace", "open"),
+        ...(this.git === "linked" ? [workspace("Remove JJ workspace", "remove")] : [])]
+      : [...(this.git ? [worktree("New worktree", "new"), worktree("Open worktree", "open")] : []),
+        ...(this.git === "linked" ? [worktree("Remove worktree", "remove")] : [])];
     return [
       command("Rename", "square-pen", "space.rename"),
-      ...(this.git ? [worktree("New worktree", "new"), worktree("Open worktree", "open")] : []),
-      ...(this.git === "linked" ? [worktree("Remove worktree", "remove")] : []),
+      ...vcs, // AX
       { label: "Color", icon: "circle-check", action: () => { this.colors = !this.colors; this.colorAt = -1; } },
       { ...command("Close", "x", "space.close"), separated: true },
     ];

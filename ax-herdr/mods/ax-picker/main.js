@@ -101,6 +101,11 @@ const where = (m) => m ?? "this computer local";
 const machineIcon = (m) => svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`);
 const machineLabel = (m) => m ?? "This computer";
 
+// A worktree space's checkout before its name, "Donau ⑂ cg01-smtp-relay",
+// as ax-side lists it under that (its icon too).
+const belongs = (t, up) => (el) => el.child(div().flex_none().child(up.name))
+  .child(svg("mods/workspace-chrome/branch.svg").size(12).flex_none().text_color(t.muted));
+
 export default class Picker extends View {
   init(_props, cx) {
     this.filter = "";
@@ -126,16 +131,20 @@ export default class Picker extends View {
     const words = typed.map((w) => w.toLowerCase());
     const matches = (hay) => words.every((w) => hay.includes(w));
     const sp = spaces(), ps = panes();
+    // A worktree space's checkout space: ax-side publishes where it lists it.
+    const parents = shared("space.parents") ?? {};
+    const upOf = (s) => sp.find((x) => x.id === parents[s.id]) ?? null;
     const here = focused()?.pane;
     const recent = (shared(RECENT) ?? []).filter((p) => p !== here);
     const rows = [];
     for (const s of sp) {
+      const up = upOf(s);
       for (const c of s.tabs) {
         for (const p of ps.filter((q) => q.tab === c.id)) {
           const title = paneTitle(p, s.machine);
-          const hay = [where(s.machine), s.name, c.named ? c.name : "", title, p.title, p.program?.name, p.program?.key, p.cwd].join(" ").toLowerCase();
+          const hay = [where(s.machine), up?.name, s.name, c.named ? c.name : "", title, p.title, p.program?.name, p.program?.key, p.cwd].join(" ").toLowerCase();
           if (p.pane === here || !matches(hay)) continue;
-          rows.push({ kind: "pane", key: `pane:${p.pane}`, p, s, c, title, titled: matches(title.toLowerCase()) });
+          rows.push({ kind: "pane", key: `pane:${p.pane}`, p, s, c, up, title, titled: matches(title.toLowerCase()) });
         }
       }
     }
@@ -152,8 +161,9 @@ export default class Picker extends View {
       .map(({ r }) => r);
 
     const shown = sp.find((s) => s.active);
-    if (shown && matches(`${where(shown.machine)} ${shown.name}`.toLowerCase()))
-      sorted.push({ kind: "tab", key: "new-tab", s: shown });
+    const shownUp = shown && upOf(shown);
+    if (shown && matches(`${where(shown.machine)} ${shownUp?.name ?? ""} ${shown.name}`.toLowerCase()))
+      sorted.push({ kind: "tab", key: "new-tab", s: shown, up: shownUp });
     const ms = machines();
     const targets = [null, ...ms.map((m) => m.name).filter(Boolean).sort((a, b) => a.localeCompare(b))];
     // Words that pick machines: each in some machine's name.
@@ -205,10 +215,12 @@ export default class Picker extends View {
             .when(r.kind === "space" || !!m, (el) => el
               .child(machineIcon(m).size(12).flex_none().text_color(t.muted))
               .child(div().flex_none().text_color(t.muted).child(machineLabel(m))))
-            .when(r.kind === "tab", (el) => el.when(!!m, (el) => el.child("·")).child(div().min_w(0).truncate().child(r.s.name)))))
+            .when(r.kind === "tab", (el) => el.when(!!m, (el) => el.child("·"))
+              .when(!!r.up, belongs(t, r.up))
+              .child(div().min_w(0).truncate().child(r.s.name)))))
         .when(!!note, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(note)));
     }
-    const { p, s, c } = r;
+    const { p, s, c, up } = r;
     const tab = c.named ? c.name : s.tabs.length > 1 ? `tab ${c.index}` : null;
     const st = this.status(t, p.status);
     // A shell's icon says enough, as does a program already in the title; the
@@ -225,6 +237,7 @@ export default class Picker extends View {
             .child(machineIcon(s.machine).size(12).flex_none().text_color(t.muted))
             .child(div().flex_none().text_color(t.muted).child(s.machine))
             .child("·"))
+          .when(!!up, belongs(t, up))
           .child(div().min_w(0).truncate().child([s.name, tab].filter(Boolean).join(" › ")))))
       .when(!!st, (el) => el.child(st));
   }

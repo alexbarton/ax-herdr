@@ -1,11 +1,12 @@
 // ax-side: a clone of the shipped `sheet-side` that knows Jujutsu. Where git
-// finds a detached HEAD (as in every colocated jj repo), it asks jj and shows
-// the working copy's change ID as jj colors it, commits not pushed yet, an
-// empty (∅) or changed (●) working copy, and conflicts. No bookmark: the
-// nearest one below @ is usually an old or landing one, not the work. Only
-// this file differs from the shipped mod (the JJ_* constants, jjInfo(),
-// check(), gitTail() and jjTail()): after a Herdr update, clone `sheet-side`
-// again and carry these over.
+// finds a detached HEAD (as in every colocated jj repo) or one under refs/jj/
+// (jj's working copy on the root commit, in a repo without commits), it asks
+// jj and shows the working copy's change ID as jj colors it, commits not
+// pushed yet, an empty (∅) or changed (●) working copy, and conflicts. No
+// bookmark: the nearest one below @ is usually an old or landing one, not the
+// work. Only this file differs from the shipped mod (the JJ_* constants,
+// jjInfo(), check(), due(), gitTail() and jjTail()): after a Herdr update,
+// clone `sheet-side` again and carry these over.
 //
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
 // grouped by machine when more than one is known. After a space's name, the repo
@@ -195,7 +196,8 @@ export class SpaceList {
 
   // Places whose git could have changed: new ones (a new space, a cd), where a
   // command or an agent's turn just ended (a checkout, a commit, edits), those on
-  // a machine that is back, and repos in view whose fallback is due.
+  // a machine that is back, and places in view whose fallback is due (not
+  // only repos: a folder may become one, e.g. by a script in another space).
   due(now, sp, ps, ms) {
     // Moved there: what it knew of that place may be old.
     const { spaceByTab, locations } = spaceLocations(sp, ps);
@@ -233,7 +235,7 @@ export class SpaceList {
     const active = window()?.active;
     for (const [key, machine] of placeByKey) {
       if (returned.has(machine)) due.add(key);
-      if (active && (this.git[key] || this.unsure.has(key)) && !this.folded.has(machine)
+      if (active && !this.folded.has(machine)
         && now - (this.checked[key] ?? 0) > FALLBACK) due.add(key);
     }
     return due;
@@ -362,9 +364,11 @@ export class SpaceList {
       const name = repoName(repo);
       const [ahead, behind] = counts.code === 0 ? counts.stdout.trim().split(/\s+/).map(Number) : [0, 0];
       const info = { name, branch: branch.code === 0 ? branch.stdout.trim().replace(/^refs\/heads\//, "") : "(detached)", ahead, behind, repo: JSON.stringify([on, repo]), linked: repo !== `${top}/.git` };
-      // A detached HEAD may be a colocated jj repo: ask jj (null: it isn't,
-      // or jj isn't there), and show its view instead of git's.
-      if (branch.code !== 0) {
+      // A detached HEAD may be a colocated jj repo, and a HEAD under refs/jj/
+      // is one whose working copy sits on the root commit (no commits yet):
+      // ask jj (null: it isn't, or jj isn't there), and show its view instead
+      // of git's.
+      if (branch.code !== 0 || branch.stdout.startsWith("refs/jj/")) {
         const jj = await jjInfo(cwd, on).catch(() => null);
         if (jj) Object.assign(info, { jj, branch: "", ahead: jj.unpushed, behind: 0 });
       }
@@ -428,13 +432,20 @@ export class SpaceList {
     }
     const out = [];
     const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
+    const parents = {}; // worktree space -> the space it's listed under
     for (const r of list) {
       if (nested(r)) continue;
       out.push({ ...r, tree: false });
       if (!r.g || r.g.linked || placed.has(r.g.repo)) continue;
       placed.add(r.g.repo);
-      for (const k of worktrees.get(r.g.repo) ?? []) out.push(k);
+      for (const k of worktrees.get(r.g.repo) ?? []) {
+        out.push(k);
+        parents[k.w.id] = r.w.id;
+      }
     }
+    // AX: other mods (ax-picker) show where a worktree space belongs. Only a
+    // change is written: every write re-renders every mod.
+    if (JSON.stringify(shared("space.parents") ?? {}) !== JSON.stringify(parents)) setShared("space.parents", parents);
     // Simulate the batch so later indexes include earlier moves. An attempted
     // write can lose a sync conflict: allow the echo to settle before retrying.
     const order = sp.map(w => w.id);

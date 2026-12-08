@@ -25,12 +25,14 @@ Left to right:
     (nothing when it's empty), `↑N` for commits below `@` not pushed to
     any remote, and red "conflict" or "divergent" pills. Git repositories
     look as in the shipped sidebar. A space with two or more tabs ends its
-    row with the count in a small outlined box (10 px, dim). Only the
-    shown space gets a row background; the focused agent is marked by
-    bright text, the others are muted. Every agent section heading has a fold chevron.
+    row with the count in a small outlined box (10 px, dim). The shown
+    space gets the `selected` row background; the focused agent has
+    bright text on a softer one (the terminal's `background`), the others
+    are muted. Every agent section heading has a fold chevron.
   - **Fleet** (190 px, at least 60 px): one 24 px row per machine, this
     computer first: a dot in the machine's color and its name (muted;
-    bright for the shown space's machine), then only what needs
+    bright on the same soft background for the shown space's machine),
+    then only what needs
     attention. Its heading matches the Agents heading.
   - **Footer** (32 px): the shipped sidebar footer.
 - **Work area**, to the right:
@@ -45,7 +47,11 @@ Left to right:
     sidebar's tab counts. An unnamed shell tab is named after its folder:
     nothing at the space's root (its digit tells it apart), the path below
     the root, else the folder with `~`. The active tab's `×` shows only
-    while the pointer is on the tab.
+    while the pointer is on the tab. Inactive tabs are outlined in
+    `border`, open at the bottom, 4 px apart, with dim labels and icons
+    at 40%; the active tab is semibold and the only filled one, joining
+    the terminal below. Tabs scrolled out of view show as a count at that
+    end of the bar, which opens a list of them.
   - **The tab's panes** on the terminal background, 1 px apart. Only
     split panes are framed and get a 24 px header; a tab's only pane has
     neither. The focused split pane gets a 1 px `accent` frame, the others
@@ -67,7 +73,8 @@ are marked once, in the tab bar.
 - **Status:** the working-copy change and its parents (change ID with its
   unique prefix in magenta, commit ID, bookmarks as green outlined pills,
   description), the changed files (20 px rows, status letter, folder dimmed,
-  line counts), and the selected file's diff in the terminal font, with
+  line counts; the shown file's row ends with an expand icon), and the
+  selected file's diff in the terminal font, with
   added and removed lines tinted.
 - **Log:** the `jj log` graph drawn with real lines and curves, 40
   revisions at a time ("Load more"), a revset field with the quick picks
@@ -76,6 +83,9 @@ are marked once, in the tab bar.
   "WIP") and empty revisions; a cyan `⌂ name` pill marks another
   workspace's working copy. Clicking a revision shows its IDs, author,
   date, full description, files and diffs.
+- Outside a jj repository: the folder it checked and **Init jj**, which
+  makes a colocated repository at the root of the Git repository the
+  folder is in, or in the folder itself.
 - At the bottom, the selected revision's group: its change ID with
   **New**, **Bookmark** and **Ask agent**, then a one-line description
   field with **Set** and **Describe…**. Below, the last operation with
@@ -86,6 +96,10 @@ are marked once, in the tab bar.
 revision's whole description in the terminal font, no wrapping, a guide
 line after column 75, and a subject counter that turns orange past 50
 and red past 72 characters.
+
+**Diff dialog** (`ax-jj` again): 92% × 90% of the window, a header with
+the change ID, the file and its place (`3/7`), at most 8 file rows, then
+the file's diff as in the panel.
 
 **Go to dialog** (`ax-picker`, `cmd-p`): a popup 640 px wide, 84 px below
 the window's top, with its own frame (14 px corners, 1 px `border`,
@@ -103,8 +117,9 @@ lines:
 - Below, 12 px and dim: the program's icon and name (a shell's icon
   alone, and no name when it's already the title), a server icon and the
   machine for a space on another machine (nothing for this computer),
-  then the space and, in a space with several tabs, `› tab N` or the
-  tab's name.
+  then the space (for a worktree space, its checkout's space first, with
+  the sidebar's branch icon `⑂`) and, in a space with several tabs,
+  `› tab N` or the tab's name.
 
 On the right, a spinner for a working agent, a red "needs you" pill for
 a blocked one, a green dot for a done one. The selected row has the
@@ -150,7 +165,10 @@ has matching themes for other terminals and editors.
   space keeps the panel as the previous space had it.
 - **JJ panel:** follows the focused pane's folder, local or remote. Local
   repositories are watched, remote ones polled. Clicking a file shows its
-  diff; clicking a revision opens it; the arrow (or Log again) goes back.
+  diff (again: hides it); `⏎`, a double-click or the expand icon opens it
+  in the diff dialog, where `j` `k` switch files, `⇧J` `⇧K` and Space
+  scroll, and `⏎` or `Esc` close it. Clicking a revision opens it; the
+  arrow (or Log again) goes back.
   **Set** runs `jj describe -r <rev> -m`; a multi-line description locks
   the one-line field and opens the dialog instead. **New** runs `jj new`
   on the revision. **Bookmark** moves an existing local bookmark to it
@@ -181,7 +199,8 @@ has matching themes for other terminals and editors.
   gives it the keyboard; inside, `cmd-shift-j` goes back to the pane.
   `cmd-alt-j`, `cmd-alt-f` and `cmd-alt-c` toggle the JJ, Files and
   Changes panels without taking the keyboard. In the panel, `?` lists
-  its keys: `1` `2` Status/Log, `j` `k` or arrows to move, `⏎` to open,
+  its keys: `1` `2` Status/Log, `j` `k` or arrows to move, `⏎` to open
+  (a revision, or the shown file's diff in the dialog),
   `d` set, `⇧D` describe…, `n` new, `u` `⇧U` undo/redo, `b` bookmark,
   `y` `⇧Y` copy change/commit ID, `p` push, `a` ask an agent, `/`
   revset, `r` refresh, `⎋` back, then to the terminal. In the dialog,
@@ -194,6 +213,9 @@ has matching themes for other terminals and editors.
   `<worktrees.directory>/<repo>/<name>` and opens a space there; Open
   lists the repo's workspaces; Remove closes the shown space and runs
   `jj workspace remove` from the main workspace.
+- **Space menu:** in a jj repository the sidebar's space menu offers New
+  and Open JJ workspace (and Remove JJ workspace in a secondary
+  workspace) instead of the worktree items.
 - **Settings > Look** offers the shipped layout's options: pane gaps
   (off, 4, 8, 12), sidebar button (rail or hide), space marks (color or
   letter) and helpers (shown or folded).
@@ -215,9 +237,13 @@ has matching themes for other terminals and editors.
 - **Mods:**
   - `ax-side` (clone of `sheet-side`), props `part`: `top`, `spaces`,
     `agents`, `foot`. `spaces.js` adds `jjInfo()`, which runs one
-    `jj log --ignore-working-copy` per detached-HEAD repository;
-    `agents.js` drops the focused agent's row background; `main.js`
-    moves the rail's expand button to the top (`railToggleBelow()`).
+    `jj log --ignore-working-copy` per detached-HEAD repository (or one
+    whose HEAD is under `refs/jj/`, before its first commit), and
+    publishes which space is a worktree of which as shared
+    `space.parents` (in `ordered()`); `agents.js` gives the focused
+    agent the `background` fill instead of `selected`; `menus.js` offers
+    the JJ workspace items where `jj root` succeeds; `main.js` moves the
+    rail's expand button to the top (`railToggleBelow()`).
   - `ax-tabs` (clone of `sheet-tabs`), props `panels` (`files`,
     `changes`, `jj`): wins over the shared `workspace.panels`; JJ is
     always offered, last. Commands `ax-tabs.jj`, `ax-tabs.toggle-jj`,
@@ -228,14 +254,16 @@ has matching themes for other terminals and editors.
     `keepRecent()`, run on every render, keeps the panes you were in
     (newest first, up to 30) in shared `ax-tabs.recent` for Go to; a pane
     of a machine whose layout hasn't loaded yet (ids `<machine>/<pane>`)
-    stays in it.
+    stays in it. The list of tabs scrolled out of view is `ax-tabs`
+    opened as a popup of itself.
   - `ax-picker`, the Go to dialog, opened with `mod.open`: a popup
     (`frame: "none"`) that draws its own frame. Reads `panes()`,
     `spaces()`, `machines()`, `focused()` and the shared `space.colors`
-    (assigned by `ax-side`; the picker only reads them) and
-    `ax-tabs.recent`; runs `pane.zoom`, `pane.focus`, `tab.new` and
-    `space.new {machine, name}`. `list.js` draws the rows absolutely
-    placed in a clipped strip that keeps the selected row in view.
+    (assigned by `ax-side`; the picker only reads them),
+    `space.parents` and `ax-tabs.recent`; runs `pane.zoom`, `pane.focus`,
+    `tab.new` and `space.new {machine, name}`. `list.js` draws the rows
+    absolutely placed in a clipped strip that keeps the selected row in
+    view.
   - `ax-machines`: publishes shared `ax-machines.table`, `{ color, label,
     danger, home }` for every machine in `machines()` and in its files;
     asks each machine's `$HOME` once it's reachable (`exec ... { on }`).
@@ -247,7 +275,8 @@ has matching themes for other terminals and editors.
   - `ax-badge`: `setBadge()` from `agents()`.
   - `ax-jj`, `ax-jj-describe` (dialog), `ax-jj-workspace` (dialog): run
     `jj` with `exec`; the dialog sets shared `ax-jj.described` and
-    `ax-jj.editorClosed`.
+    `ax-jj.editorClosed`. The diff dialog is `ax-jj` opened with
+    `props.diff`, so it reuses the panel's diff code.
 - **Shipped mods used:** `files`, `changes`, `worktree`, `menu`,
   `new-menu`, `machine-add`, `agents`, and icons from `workspace-chrome`
   and `pane`.
@@ -318,6 +347,8 @@ has matching themes for other terminals and editors.
 - The JJ button opens the panel; `cmd-shift-j` focuses it and back; the
   log shows the graph; Describe… opens the dialog, and saving updates the
   panel.
+- On the Status tab, `⏎` opens the shown file's diff in a large dialog;
+  `Esc` closes it and the panel has the keyboard again.
 - With the Describe dialog or the worktree dialog open, `cmd-w` closes
   only the dialog; the tab behind it stays.
 - `cmd-p`, `↩` goes to the pane you were in before; doing it again comes

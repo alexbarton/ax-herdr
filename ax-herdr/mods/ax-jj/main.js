@@ -1,6 +1,6 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar, v_virtual_list, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
-import { spaces, panes, focused, exec, watchFolder, theme, settings, window, run, nextCommand, knownAgents, checking, openOverlay, shared, props, layoutOptions } from "herdr";
+import { spaces, panes, focused, exec, watchFolder, theme, settings, window, run, nextCommand, knownAgents, checking, openOverlay, closeOverlay, shared, setShared, props, layoutOptions, home } from "herdr";
 
 // The Jujutsu status of the focused pane's repository: the working-copy
 // change, its changed files with a diff preview, and the log graph, where a
@@ -44,7 +44,7 @@ const TASKS = [
 ];
 
 // Keys while the panel has the keyboard, shown with "?".
-const KEYS = [["1 2", "Status, Log"], ["j k ↑ ↓", "move"], ["⏎", "open revision"], ["⇧J ⇧K space", "scroll diff"],
+const KEYS = [["1 2", "Status, Log"], ["j k ↑ ↓", "move"], ["⏎", "open revision, or the file's diff large"], ["⇧J ⇧K space", "scroll diff"],
   ["d", "set a one-line description"], ["⇧D", "describe… (the whole description)"], ["n", "new change on it"], ["u ⇧U", "undo, redo"], ["b", "move a bookmark here"], ["y ⇧Y", "copy change ID, commit ID"], ["p", "push"], ["a", "ask an agent"], ["/", "revset"],
   ["r", "refresh"], ["⎋", "back, then terminal"]];
 
@@ -55,6 +55,11 @@ function location() {
   return { cwd: pane?.cwd || f?.cwd || space?.folder, on };
 }
 const key = () => JSON.stringify(location());
+// A local path with the home folder as "~"; another machine's as it is.
+function tilde(path, on) {
+  const h = on ? null : home();
+  return h && (path === h || path.startsWith(h + "/")) ? "~" + path.slice(h.length) : path;
+}
 
 // The graph's box-drawing characters as the segments they draw from a cell's
 // center: up, down, left, right. Anything else but spaces and "~" is a node.
@@ -130,6 +135,7 @@ const ROW_GAP = 6;
 // A fileset naming exactly one path, relative to the repo root (our cwd).
 // Height of a row in a changeset's file list.
 const FILE_ROW = 20;
+const VIEWER_FILES = 8;
 
 const fileset = (path) => `file:"${path.replace(/[\\"]/g, (c) => "\\" + c)}"`;
 
@@ -158,7 +164,10 @@ function setLines(set, lines) {
 }
 
 export default class Jj extends View {
-  init(_props, cx) {
+  init(p, cx) {
+    // Opened as the large diff dialog (see openViewer()): only that.
+    const diff = (p ?? props())?.diff;
+    if (diff) { this.initViewer(diff, cx); return; }
     this.view = localStorage.getItem("view") === "log" ? "log" : "status";
     this.wcSet = changeset("@"); this.detail = null; this.log = []; this.parents = [];
     this.input = InputState.new({ placeholder: "Description" });
@@ -210,9 +219,15 @@ export default class Jj extends View {
     cx.notify();
   }
 
-  async close() { this.closed = true; this.context?.watch?.cancel(); }
+  // The viewer tells the panel it's gone, as the describe dialog does, so
+  // the panel takes the keyboard back.
+  async close() {
+    this.closed = true; this.context?.watch?.cancel();
+    if (this.viewer) setShared("ax-jj.editorClosed", Date.now());
+  }
 
-  current(context) { return this.context === context && key() === context.key; }
+  // The viewer's context never changes: it has no key to follow.
+  current(context) { return this.context === context && (Boolean(this.viewer) || key() === context.key); }
 
   // Polls: local repos are watched, so polling is only a fallback there.
   tick(cx) {
@@ -275,6 +290,7 @@ export default class Jj extends View {
       this.root = null; this.wcSet = changeset("@"); this.detail = null; this.log = []; this.parents = []; this.wc = null;
       this.error = null; this.note = null; this.prefill = null; this.logError = null; this.limit = LOG_LIMIT; this.more = false; this.lastOp = null;
       this.cursor = null; this.modal = null; this.remotes = []; this.remote = null; this.info = null;
+      this.folder = cwd; this.gitRoot = null; this.initAt = null;
       this.loading = false; full = true;
     }
     const context = this.context;
@@ -291,7 +307,17 @@ export default class Jj extends View {
         if (!root) {
           const r = await exec("jj", [...BASE, ...LIGHT, "root"], { cwd, on });
           if (!this.current(context)) return;
-          if (r.code !== 0) { this.error = /no jj repo/i.test(r.stderr) ? "Not a jj repository" : r.stderr.trim() || "jj failed"; return; }
+          if (r.code !== 0) {
+            const none = /no jj repo/i.test(r.stderr);
+            // Offer a colocated jj repo: at the Git repo's root, else in the
+            // folder itself.
+            const git = none ? await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on }).catch(() => null) : null;
+            if (!this.current(context)) return;
+            this.gitRoot = git?.code === 0 ? git.stdout.trim() || null : null;
+            this.initAt = none ? this.gitRoot ?? cwd : null;
+            this.error = none ? "Not a jj repository" : r.stderr.trim() || "jj failed";
+            return;
+          }
           root = context.root = r.stdout.trim();
           this.revsetInput.set_value(this.revsets[root] ?? "");
           this.watch(context, cx);
@@ -369,6 +395,7 @@ export default class Jj extends View {
 
   pick(set, path, cx) {
     this.clearMessages();
+    if (this.viewer && set.open === path) return;
     set.open = set.open === path ? null : path; set.closed = !set.open; setLines(set, []);
     const context = this.context;
     if (set.open) cx.spawn(async (cx) => { await this.load(set, path, context).catch(() => {}); cx.notify(); });
@@ -622,7 +649,13 @@ export default class Jj extends View {
       cx.notify();
       return;
     }
-    const set = detail ?? this.wcSet, id = detail ? "jj-rev" : "jj-wc";
+    this.moveFile(...this.shownSet(detail), dir, cx);
+  }
+
+  // The changeset shown and its element id: a revision's, else @'s.
+  shownSet(detail) { return detail ? [detail, "jj-rev"] : [this.wcSet, "jj-wc"]; }
+
+  moveFile(set, id, dir, cx) {
     if (!set.files.length) return;
     const now = set.files.findIndex(f => f.path === set.open);
     const i = now < 0 ? 0 : clamp(now + dir, 0, set.files.length - 1);
@@ -633,8 +666,8 @@ export default class Jj extends View {
   // Scrolls a diff by rows and pages; a page is what the diff shows, less two rows.
   // scroll_to_item() only brings a row on screen, scrolling as little as it
   // can: going down, ask for the new bottom row; going up, for the new top.
-  scrollDiff(detail, rows, pages = 0) {
-    const id = detail ? "jj-rev" : "jj-wc", set = detail ?? this.wcSet, h = this.diffScroll[id];
+  scrollDiff([set, id], rows, pages = 0) {
+    const h = this.diffScroll[id];
     const height = rowHeight(settings().font_size), shown = Math.max(1, Math.floor(h.viewport_size().height / height));
     const top = Math.round(h.offset().y / height);
     const next = clamp(top + rows + pages * (shown - 2), 0, Math.max(0, set.rows.length - shown));
@@ -680,15 +713,17 @@ export default class Jj extends View {
       case "2": this.showView("log", cx); break;
       case "j": case "down": this.move(1, detail, cx); break;
       case "k": case "up": this.move(-1, detail, cx); break;
+      // The log's selected revision; else the shown file's diff, large.
       case "enter": {
+        if (this.view === "status" || detail) { const [set] = this.shownSet(detail); this.openViewer(set, set.open, cx); break; }
         const r = this.log[this.cursorIndex()];
-        if (this.view !== "log" || detail || !r) return;
+        if (!r) return;
         this.openDetail(r, cx); break;
       }
-      case "shift-j": this.scrollDiff(detail, 10); break;
-      case "shift-k": this.scrollDiff(detail, -10); break;
-      case "space": this.scrollDiff(detail, 0, 1); break;
-      case "shift-space": this.scrollDiff(detail, 0, -1); break;
+      case "shift-j": this.scrollDiff(this.shownSet(detail), 10); break;
+      case "shift-k": this.scrollDiff(this.shownSet(detail), -10); break;
+      case "space": this.scrollDiff(this.shownSet(detail), 0, 1); break;
+      case "shift-space": this.scrollDiff(this.shownSet(detail), 0, -1); break;
       case "escape": case "left": case "h":
         if (detail) this.closeDetail(cx);
         else if (k === "escape") this.leave(cx);
@@ -709,6 +744,70 @@ export default class Jj extends View {
       default: return;
     }
     cx.stop_propagation(); cx.notify();
+  }
+
+  // Opens a changeset's file diff as a large dialog: this mod again, with
+  // props.diff, so it shares the diff code (mods can't share modules).
+  openViewer(set, path, cx) {
+    if (!this.root || !set.files.length) return;
+    const open = path ?? set.files[0].path;
+    if (set.open !== open) this.pick(set, open, cx);
+    const rev = set === this.wcSet ? this.wc : set.rev;
+    this.editorClosed = shared("ax-jj.editorClosed") ?? 0;
+    this.editorOpen = true;
+    openOverlay({ mod: "ax-jj", kind: "dialog", width: 0.92, height: 0.9, props: { diff: {
+      root: this.root, on: this.on, revset: set.revset, files: set.files, limited: set.limited, open,
+      change: rev?.change ?? null, prefix: rev?.prefix?.length ?? 0 } } });
+  }
+
+  initViewer(diff, cx) {
+    this.viewer = diff;
+    this.root = diff.root; this.on = diff.on ?? null;
+    this.context = { viewer: true };
+    this.set = { ...changeset(diff.revset), files: diff.files ?? [], limited: Boolean(diff.limited), open: diff.open };
+    this.handle = cx.focus_handle();
+    this.fileScroll = { "jj-view": ScrollHandle.new() };
+    this.diffScroll = { "jj-view": VirtualListScrollHandle.new() };
+    const at = this.set.files.findIndex(f => f.path === diff.open);
+    if (at > 0) this.fileScroll["jj-view"].scroll_to_item(at);
+    cx.spawn(async (cx) => {
+      this.handle.focus();
+      await this.load(this.set, diff.open, this.context).catch(() => {});
+      cx.notify();
+    });
+  }
+
+  viewerKey(e, cx) {
+    const k = e.keystroke, target = [this.set, "jj-view"];
+    switch (k) {
+      case "escape": case "enter": closeOverlay(props()?.overlay); break;
+      case "j": case "down": this.moveFile(this.set, "jj-view", 1, cx); break;
+      case "k": case "up": this.moveFile(this.set, "jj-view", -1, cx); break;
+      case "shift-j": this.scrollDiff(target, 10); break;
+      case "shift-k": this.scrollDiff(target, -10); break;
+      case "space": case "pagedown": this.scrollDiff(target, 0, 1); break;
+      case "shift-space": case "pageup": this.scrollDiff(target, 0, -1); break;
+      default: return;
+    }
+    cx.stop_propagation(); cx.notify();
+  }
+
+  viewerView(t) {
+    const v = this.viewer, set = this.set, change = v.change ?? "", prefix = Number(v.prefix) || 0;
+    const index = set.files.findIndex(f => f.path === set.open), file = set.files[index];
+    return v_flex().id("jj-viewer").size_full().min_h(0).text_color(t.foreground).text_size(13)
+      .track_focus(this.handle).on_key_down((e, cx) => this.viewerKey(e, cx))
+      .on_mouse_down("left", () => this.handle.focus())
+      .child(h_flex().h(36).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
+        .child(div().font_semibold().child("Diff"))
+        .when(Boolean(change), el => el.child(h_flex().font_family(mono()).text_size(12)
+          .child(div().text_color(t.ansi5).font_semibold().child(change.slice(0, prefix)))
+          .child(div().text_color(t.dim).child(change.slice(prefix)))))
+        .when(Boolean(file), el => el.child(div().min_w(0).truncate().text_color(t.muted).child(file.display))
+          .child(div().flex_none().text_size(11).text_color(t.dim).child(`${index + 1}/${set.files.length}`)))
+        .child(div().flex_1())
+        .child(div().flex_none().text_size(11).text_color(t.dim).child("j k files · ⇧J ⇧K scroll · space page · ⏎ ⎋ close")))
+      .child(this.changesetView(t, set, "jj-view", "No changes"));
   }
 
   // Opens the description editor (the jj-describe dialog) on a revision: wide
@@ -889,19 +988,30 @@ export default class Jj extends View {
   }
 
   // A changeset's files (click one for its diff) above the diff.
+  // In the viewer the list shows at most VIEWER_FILES rows, so the diff
+  // keeps most of the room.
   changesetView(t, set, id, empty) {
     const size = settings().font_size;
+    const rows = this.viewer ? Math.min(set.files.length, VIEWER_FILES) : set.files.length;
     return v_flex().flex_1().min_h(0)
-      .child(div().flex_1().min_h(44).max_h(set.files.length * FILE_ROW + 9).relative().border_b(1).border_color(t.border)
+      .child(div().flex_1().min_h(44).max_h(rows * FILE_ROW + 9).relative().border_b(1).border_color(t.border)
         .child(v_flex().id(`${id}-files`).absolute().inset_0().overflow_y_scroll().track_scroll(this.fileScroll[id]).px(6).py(4).children(set.files.map(f => {
           const parts = f.display.split("/"), name = parts.pop();
           const color = f.status === "A" ? t.ansi2 : f.status === "D" ? t.ansi1 : f.status === "R" || f.status === "C" ? t.ansi4 : t.blocked;
           return h_flex().id(`${id}-file-${f.path}`).h(FILE_ROW).flex_none().px(8).gap(8).items_center().rounded(5).cursor_pointer()
-            .when(set.open === f.path, e => e.bg(t.selected)).hover(s => s.bg(t.hover)).on_click((_e, cx) => this.pick(set, f.path, cx))
+            .when(set.open === f.path, e => e.bg(t.selected)).hover(s => s.bg(t.hover))
+            .on_click((e, cx) => { if (e.click_count >= 2 && !this.viewer) this.openViewer(set, f.path, cx); else this.pick(set, f.path, cx); })
             .child(div().w(14).text_size(11).text_color(color).child(f.status))
             .child(h_flex().flex_1().min_w(0).child(div().text_color(t.dim).truncate().child(parts.length ? parts.join("/") + "/" : "")).child(div().max_w(260).min_w(0).truncate().child(name)))
             .when(f.add > 0, e => e.child(div().text_size(11).text_color(t.ansi2).child(`+${f.add}`)))
-            .when(f.del > 0, e => e.child(div().text_size(11).text_color(t.ansi1).child(`−${f.del}`)));
+            .when(f.del > 0, e => e.child(div().text_size(11).text_color(t.ansi1).child(`−${f.del}`)))
+            // Every row keeps the expand icon's slot, so the counts line up;
+            // only the shown file's has the icon.
+            .when(!this.viewer, e => e.child(set.open !== f.path ? div().w(16).flex_none()
+              : div().id(`${id}-expand`).w(16).h(16).flex().flex_none().items_center().justify_center().rounded(4).cursor_pointer()
+                .text_color(t.dim).hover(s => s.bg(t.raised).text_color(t.foreground))
+                .on_click((_e, cx) => { cx.stop_propagation(); this.openViewer(set, f.path, cx); })
+                .child(svg("mods/ax-jj/expand.svg").size(12))));
         })).when(!set.files.length, e => e.child(div().p(8).text_color(t.dim).child(empty))))
         .child(Scrollbar.vertical(`${id}-files`).absolute().inset_0()))
       .when(set.limited, el => el.child(div().px(12).py(4).text_size(11).text_color(t.dim).child(`Showing the first ${FILE_LIMIT} changed files`)))
@@ -1055,7 +1165,27 @@ export default class Jj extends View {
     return v_flex().flex_1().min_h(0).child(bar).child(body);
   }
 
-  // Every button of the panel's bottom: one height, primary or not.
+  // Makes a colocated jj repo where initAt says (the Git repo's root, or a
+  // new Git repo in the folder), then loads it as if the folder had just changed.
+  initJj(cx) {
+    const { initAt } = this, on = this.context?.on ?? null;
+    if (!initAt || this.busy) return;
+    this.busy = true; this.note = null;
+    cx.spawn(async (cx) => {
+      try {
+        const r = await exec("jj", [...BASE, "git", "init", "--colocate"], { cwd: initAt, on });
+        if (r.code !== 0) this.note = r.stderr.trim() || "jj git init failed";
+      } catch (e) { this.note = String(e.message ?? e); }
+      finally {
+        this.busy = false;
+        if (!this.note) { this.context?.watch?.cancel(); this.context = null; }
+        this.refresh(cx, true);
+        cx.notify();
+      }
+    });
+  }
+
+  // Every button of the panel: one height, primary or not.
   btn(t, id, label, enabled, action, primary = false) {
     return div().id(id).h(CONTROL).px(10).flex().flex_none().items_center().rounded(7).text_size(12)
       .bg(enabled && primary ? t.solid : t.raised).text_color(enabled ? (primary ? t.solid_foreground : t.foreground) : t.dim)
@@ -1158,6 +1288,7 @@ export default class Jj extends View {
   }
 
   render(cx) {
+    if (this.viewer) return this.viewerView(theme());
     if (key() !== this.context?.key) this.refresh(cx, true);
     const described = shared("ax-jj.described") ?? 0;
     if (described !== this.described) { this.described = described; this.prefill = null; this.reload(cx); }
@@ -1210,13 +1341,21 @@ export default class Jj extends View {
         .when(Boolean(detail), el => el.child(div().id("jj-back").w(20).cursor_pointer().text_color(t.muted).hover(s => s.text_color(t.foreground))
           .on_click((_e, cx) => this.closeDetail(cx)).child("←")))
         .child((bare ? div().font_medium().text_size(12.5) : div().font_semibold()).mr(4).child("JJ"))
-        .child(tab("status", "Status")).child(tab("log", "Log"))
+        .when(Boolean(this.root), el => el.child(tab("status", "Status")).child(tab("log", "Log")))
         .child(div().flex_1())
         .when(Boolean(shown) && Boolean(this.root), el => el
           .when(!narrow, e => e.child(div().flex_none().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${shown.files.length} files`)))
           .child(div().flex_none().text_size(11).text_color(t.ansi2).child(`+${add}`)).child(div().flex_none().text_size(11).text_color(t.ansi1).child(`−${del}`))))
-      .when(Boolean(this.error), el => el.child(div().p(14).text_color(t.dim).child(this.error)))
-      .when(!this.error && !this.root, el => el.child(div().p(14).text_color(t.dim).child(this.loading ? "Loading…" : "No folder")))
+      // Empty states fill the panel, so the footer stays at its bottom.
+      .when(Boolean(this.error), el => el.child(v_flex().flex_1().min_h(0).p(14).gap(4)
+        .child(div().text_color(t.dim).child(this.error))
+        .when(Boolean(this.folder), e => e.child(div().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(tilde(this.folder, this.context?.on))))
+        .when(Boolean(this.initAt), e => e.child(v_flex().mt(10).gap(8).items_start()
+          .child(div().text_size(12).text_color(t.muted).child(!this.gitRoot ? "Create a jj repository here, colocated with a new Git repository."
+            : this.gitRoot === this.folder ? "Add jj to this Git repository, colocated."
+            : `Add jj to the Git repository ${this.gitRoot.split("/").pop()}, colocated.`))
+          .child(this.btn(t, "jj-init", this.busy ? "…" : "Init jj", !this.busy, cx => this.initJj(cx), true))))))
+      .when(!this.error && !this.root, el => el.child(div().flex_1().min_h(0).p(14).text_color(t.dim).child(this.loading ? "Loading…" : "No folder")))
       // While a revision is shown, the log stays laid out underneath (hidden),
       // so it keeps its scroll position for the way back.
       .when(!this.error && Boolean(this.root), el => el.child(this.view !== "log" ? this.statusView(t)
@@ -1242,8 +1381,8 @@ export default class Jj extends View {
       .when(!this.error && Boolean(this.root) && !detail, el => el.child(this.opRow(t)))
       // Always one line, so the footer never moves when the keyboard comes and goes.
       .child(div().h(18).flex_none().px(12).pb(4).min_w(0).truncate().text_size(10.5).text_color(t.dim)
-        .child(this.copied ? `Copied ${this.copied}` : !keyboard ? "⌘⇧J: keyboard" : this.modal || this.help ? ""
-          : detail ? "j k files · ⇧J ⇧K scroll · ⇧D describe · a agent · ⎋ back · ? keys" : "1 2 views · j k move · ⏎ open · ⇧D describe · p push · a agent · ⎋ terminal · ? keys"))
+        .child(this.copied ? `Copied ${this.copied}` : !this.root ? "" : !keyboard ? "⌘⇧J: keyboard" : this.modal || this.help ? ""
+          : detail ? "j k files · ⏎ large · ⇧J ⇧K scroll · ⇧D describe · a agent · ⎋ back · ? keys" : "1 2 views · j k move · ⏎ open · ⇧D describe · p push · a agent · ⎋ terminal · ? keys"))
       .when(Boolean(this.modal), el => el.child(this.modalView(t)))
       .when(this.help, el => el.child(this.helpView(t)));
   }
