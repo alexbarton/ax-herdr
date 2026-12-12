@@ -236,6 +236,14 @@
       },
       "edge": "bottom",
       "align": "end"
+    },
+    {
+      "id": "fleet",
+      "content": {
+        "mod": "ax-fleet"
+      },
+      "edge": "bottom",
+      "align": "end"
     }
   ],
   "children": [
@@ -300,17 +308,6 @@
                   "part": "agents"
                 }
               }
-            },
-            {
-              "id": "fleet",
-              "type": "block",
-              "content": {
-                "mod": "ax-fleet"
-              },
-              "size": {
-                "px": 190
-              },
-              "min": 60
             }
           ]
         },

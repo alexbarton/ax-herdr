@@ -3,9 +3,10 @@ import { h_flex } from "gpui-base";
 import { panes, props, run, theme, home, shared } from "herdr";
 
 // ax-pane: a clone of the shipped `sheet-pane` that marks panes on a danger
-// machine (a red tint and a pill with its name; ax-tabs shows other machines
-// once, before the tabs), dims the names of panes without the keyboard, and
-// shows "~" for the pane's own machine's home; ax-machines publishes both.
+// machine (a tint and a "⚠ name" pill in its color; ax-tabs shows other
+// machines once, before the tabs), dims the names of panes without the
+// keyboard, and shows "~" for the pane's own machine's home; ax-machines
+// publishes both.
 // After a Herdr update, clone `sheet-pane` again and carry over what's
 // marked "AX".
 
@@ -80,7 +81,10 @@ export default class Pane extends View {
     // it's a danger one (others are marked once, in ax-tabs).
     const machine = machineOf(pane);
     const spec = machine ? shared("ax-machines.table")?.[machine] : null;
-    const mc = spec?.danger ? base.blocked : null;
+    // In its own color, as ax-tabs' pill and ax-side's header: the ⚠ says
+    // danger, and several danger machines stay apart.
+    const c = spec?.danger ? spec.color : null;
+    const mc = c ? (c.startsWith("#") ? c : base[c] ?? base.blocked) : null;
     const h = machine ? spec?.home : home();
     return h_flex()
       .id(`pane-head-${pane}`)

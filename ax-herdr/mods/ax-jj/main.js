@@ -85,6 +85,9 @@ function parseLog(line) {
     graph: line.slice(0, i), cells: Array.from(line.slice(0, i).trimEnd()), change, prefix, commit, bookmarks, ago, description: desc.join("\t"),
     // jj quotes names like "Nummer 3". At @, "default" goes without saying.
     workspaces: workspaces ? workspaces.split("\x1f").map(w => w.replace(/^"(.*)"$/, "$1")).filter(w => !(flags[2] === "1" && w === "default")) : [],
+    // Undescribed: has changes but no description yet (an empty revision
+    // without one needs none and shows only as empty).
+    undescribed: !desc.join("\t") && flags[0] !== "1",
     empty: flags[0] === "1", conflict: flags[1] === "1", current: flags[2] === "1", immutable: flags[3] === "1", divergent: flags[4] === "1", wip: flags[5] === "1", multiline: flags[6] === "1",
   };
 }
@@ -124,7 +127,7 @@ const revId = (rev) => rev.divergent ? rev.commit : rev.change;
 
 // A revision's flags as pills, in this order: [flag, label, theme color].
 const FLAGS = [["current", "working copy", "accent"], ["immutable", "immutable", "dim"], ["conflict", "conflict", "ansi1"],
-  ["divergent", "divergent", "blocked"], ["wip", "WIP", "blocked"], ["empty", "empty", "dim"]];
+  ["divergent", "divergent", "blocked"], ["wip", "WIP", "blocked"], ["undescribed", "no description", "ansi3"], ["empty", "empty", "dim"]];
 
 // A log graph cell's width (the graph's own grid, drawn with lines, not the
 // font's advance), and the gap between the items of a row that shows IDs:
@@ -969,9 +972,9 @@ export default class Jj extends View {
       .child(h_flex().relative().gap(ROW_GAP).items_center().min_w(0)
         .child(div().w(labelWidth).flex_none().text_size(11).text_color(t.dim).child(label))
         .children(this.idPair(t, spot, rev))
-        .children(this.revPills(t, rev, ["conflict", "divergent", "wip", "empty"]))
+        .children(this.revPills(t, rev, ["conflict", "divergent", "wip", "undescribed", "empty"]))
         .children(this.idPairIcons(t, spot, rev, indent)))
-      .child(div().pl(indent).min_w(0).truncate().when(!desc, el => el.italic().text_color(t.dim)).child(desc ? desc.split("\n")[0] : "(no description set)"));
+      .when(Boolean(desc), el => el.child(div().pl(indent).min_w(0).truncate().child(desc.split("\n")[0])));
   }
 
   // A character's width in the diff: measured, else a first guess.
@@ -1053,9 +1056,8 @@ export default class Jj extends View {
         .when(Boolean(d.author), el => el.child(h_flex().gap(6).min_w(0).text_size(11).text_color(t.dim)
           .child(div().min_w(0).truncate().child(`${d.author} <${d.email}>`))
           .child(div().flex_none().child(d.date))))
-        .child(v_flex().id("jj-detail-desc").max_h(140).overflow_y_scroll()
-          .when(!lines[0], el => el.italic().text_color(t.dim))
-          .children((lines[0] ? lines : ["(no description set)"]).map((l, i) => div().flex_none().min_h(20).when(i === 0, e => e.font_semibold()).child(l)))))
+        .when(Boolean(lines[0]), el => el.child(v_flex().id("jj-detail-desc").max_h(140).overflow_y_scroll()
+          .children(lines.map((l, i) => div().flex_none().min_h(20).when(i === 0, e => e.font_semibold()).child(l))))))
       .when(Boolean(d.error), el => el.child(div().p(12).text_color(t.dim).child(d.error)))
       .when(!d.error, el => el.child(this.changesetView(t, d, "jj-rev", d.loading ? "Loading…" : "This revision changes no files")));
   }
@@ -1128,10 +1130,9 @@ export default class Jj extends View {
       .child(this.idBox(`log-${r.commit}`, div().id(`jj-log-id-${r.commit}`).flex_none()
         .on_mouse_down("left", () => { this.idPressed = { commit: r.commit, at: Date.now() }; })
         .child(this.changeId(t, r, size))))
-      .children(this.revPills(t, r, ["conflict", "wip"]))
+      .children(this.revPills(t, r, ["conflict", "wip", "undescribed", "empty"]))
       .child(div().flex_1().min_w(0).truncate().text_size(12)
-        .text_color(r.description ? (r.immutable ? t.muted : t.foreground) : t.dim).when(!r.description, e => e.italic())
-        .child(r.description || (r.empty ? "(empty)" : "(no description set)")))
+        .text_color(r.immutable ? t.muted : t.foreground).child(r.description))
       .child(div().flex_none().text_size(11).text_color(t.dim).child(r.ago))
       // The change ID starts after the left padding and the graph.
       .children([this.copyIcon(t, `log-${r.commit}`, revId(r), size - 1, pad + r.cells.length * cellWidth(size) + ROW_GAP)].filter(Boolean));

@@ -3,8 +3,8 @@
 A layout for the [Herdr](https://herdr.dev) desktop app, made for working
 in [Jujutsu](https://jj-vcs.github.io/jj/) repositories and colored with
 [AX-Monokai](https://github.com/alexbarton/ax-monokai): a JJ side panel
-for the focused repository, `jj` state in the spaces sidebar,
-machine-colored panes and a fleet panel with every machine's health, all
+for the focused repository, `jj` state in the spaces sidebar, machine
+colors, and every machine's health in the sidebar's machine headers, all
 on Herdr's own sheet design.
 
 ![AX-Herdr](ax-herdr/preview.png)
@@ -34,15 +34,15 @@ Or by hand, with Herdr running:
 4. Switch to it: `herdr-app do layout.switch '{"name":"AX-Herdr"}'`.
    `ctrl-shift-l` switches back.
 
-Before adding it, know that it runs programs on your machines: the fleet
-panel runs `ax-herdr/mods/ax-fleet/probe.sh` on every machine Herdr knows,
+Before adding it, know that it runs programs on your machines: Fleet
+runs `ax-herdr/mods/ax-fleet/probe.sh` on every machine Herdr knows,
 and the JJ panel runs `jj` (including `jj git push`, after you confirm a
 dry run) and can start agents. See "Watch out" in the recipe.
 
 To color your machines, put per-computer entries in
 `mods/ax-machines/machines.local.json`, e.g.
-`{ "db1": { "danger": true } }`; `mods/ax-machines/machines.json` holds
-the defaults.
+`{ "db1": { "danger": true }, "backup": { "disk": [92, 97] } }`;
+`mods/ax-machines/machines.json` holds the defaults.
 
 ## Update
 

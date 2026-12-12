@@ -53,13 +53,15 @@ function paneCount(n, t, color) {
 }
 
 // AX: where the tabs are, as a breadcrumb before them: another machine
-// quietly ("● build ›"; a danger machine as a red pill), then the space's
-// name, which a tab at the root leaves out.
+// quietly ("● build ›"; a danger machine as a "⚠ prod" pill in its color),
+// then the space's name, which a tab at the root leaves out.
 function breadcrumb(t, space, compact) {
   const name = space.machine;
   // From ax-machines; until it has published, a remote space shows its name only.
   const spec = name ? shared("ax-machines.table")?.[name] ?? { label: name } : null;
   const label = spec?.label;
+  // A danger machine's own color too (the pill and its ⚠ say danger), so
+  // several danger machines stay apart.
   const color = spec?.color?.startsWith("#") ? spec.color : t[spec?.color] ?? t.accent;
   return h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center().gap(6).pr(10).text_size(12.5)
     .when(Boolean(spec) && !spec.danger, el => el

@@ -1,31 +1,26 @@
-// Fleet: every machine Herdr knows at a glance, in the sidebar below the
-// agents. One row per machine: its color (as ax-pane marks its panes), name,
-// warnings (offline, failed units as red pills; reboot required and pending
-// updates as quiet dim marks), and the fullest disk and the 1-minute load only
-// when they are high (disk from 80%, load at the CPU count). Hover
-// for details; click to go to a space on that machine, or start one there.
-// probe.sh gathers the numbers on each machine. The colors come from
-// ax-machines (shared "ax-machines.table").
+// Fleet: checks every machine Herdr knows and publishes what needs
+// attention, for ax-side to show in its machine headers. It draws nothing
+// (the layout floats it, and a floating block that renders an empty div()
+// doesn't show), as ax-machines.
+//
+// It publishes shared "ax-fleet.status": per machine ("" is this computer)
+// { marks, worst, tip }. marks are what to show after the name, most urgent
+// first: { text, level, kind } with kind "pill" (offline, failed units),
+// "quiet" (reboot required, pending updates: routine chores, dim) or "text"
+// (the fullest disk from the machine's levels, by default 80% orange and
+// 90% red; the 1-minute load at the CPU count). worst is the most urgent
+// level of the pills and texts (reboot and updates don't count), tip all
+// the numbers for a tooltip. probe.sh gathers them on each machine. The disk
+// levels come from ax-machines (shared "ax-machines.table").
 
-import { View, div, svg } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
-import { machines, spaces, run, theme, exec, readTextFile, appHome, window, layout, checking, shared } from "herdr";
+import { View, div } from "gpui-kit";
+import { machines, shared, setShared, exec, readTextFile, appHome, window, checking } from "herdr";
 
+const KEY = "ax-fleet.status";
 const FAST = 30 * 1000; // load, disks, units, reboot
 const FULL = 15 * 60 * 1000; // pending updates, too
-const ROW = 24;
-
-function find(node, id) {
-  if (node?.id === id) return node;
-  for (const child of node?.children ?? []) {
-    const found = find(child, id);
-    if (found) return found;
-  }
-  return null;
-}
-
-// The sidebar's rail goes by its width, as in the shipped mods.
-const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
+// Until ax-machines has published its table.
+const DISK = [80, 90];
 
 function parse(text) {
   const d = {};
@@ -55,7 +50,6 @@ export default class Fleet extends View {
     this.state = {};
     this.busy = false;
     this.lastFull = 0;
-    this.hovered = null;
     if (checking()) return;
     cx.spawn(async (cx) => {
       this.probe = await readTextFile(`${appHome()}/mods/ax-fleet/probe.sh`);
@@ -88,99 +82,55 @@ export default class Fleet extends View {
     });
   }
 
-  // Warnings for a machine: [{ text, level, tip }], level "blocked" (red)
-  // or "working" (orange), most urgent first.
-  warnings(m, s) {
-    if (m.layout === "unavailable" || s?.error) return [{ text: "offline", level: "blocked", tip: s?.error ?? "Not reachable" }];
+  // What needs attention on a machine, most urgent first, with the
+  // tooltip line for each.
+  marks(m, s) {
+    if (m.layout === "unavailable" || s?.error) return [{ text: "offline", level: "blocked", kind: "pill", tip: s?.error ?? "Not reachable" }];
     const d = s?.data;
     if (!d) return [];
     const w = [];
-    if (d.failed > 0) w.push({ text: `${d.failed} failed`, level: "blocked", tip: `${d.failed} failed systemd unit${d.failed > 1 ? "s" : ""}` });
-    // Routine chores, not trouble: drawn as dim marks, not pills.
-    if (d.reboot) w.push({ text: "⟳", size: 13, level: "working", quiet: true, tip: "Reboot required" });
-    if (s.updates > 0) w.push({ text: `↑${s.updates}`, level: "working", quiet: true, tip: `${s.updates} pending update${s.updates > 1 ? "s" : ""}` });
+    if (d.failed > 0) w.push({ text: `${d.failed} failed`, level: "blocked", kind: "pill", tip: `${d.failed} failed systemd unit${d.failed > 1 ? "s" : ""}` });
+    const [diskWarn, diskRed] = shared("ax-machines.table")?.[m.name ?? ""]?.disk ?? DISK;
+    const disk = d.disk ? (d.disk.pct >= diskRed ? "blocked" : d.disk.pct >= diskWarn ? "working" : null) : null;
+    if (disk) w.push({ text: `disk ${d.disk.pct}%`, level: disk, kind: "text" });
+    if (d.cpus > 0 && d.load >= d.cpus) w.push({ text: `load ${d.load.toFixed(1)}`, level: "blocked", kind: "text" });
+    // Routine chores, not trouble.
+    if (d.reboot) w.push({ text: "⟳", level: "working", kind: "quiet", tip: "Reboot required" });
+    if (s.updates > 0) w.push({ text: `↑${s.updates}`, level: "working", kind: "quiet", tip: `${s.updates} pending update${s.updates > 1 ? "s" : ""}` });
     return w;
   }
 
-  color(t, name) {
-    if (!name) return t.dim;
-    const c = shared("ax-machines.table")?.[name]?.color;
-    return c?.startsWith("#") ? c : (t[c] ?? t.accent);
-  }
-
-  tip(m, s, warn) {
+  tip(m, s, marks) {
     const d = s?.data;
     const lines = [m.name ?? "This computer"];
     if (d && !s.error) {
       lines.push(`Load ${d.load?.toFixed(2)} on ${d.cpus} CPUs, up ${uptime(d.up) ?? "?"}`);
       if (d.disk) lines.push(`${d.disk.mount}: ${d.disk.pct}% full`);
-      // More than zero comes from the warnings below.
+      // More than zero comes from the marks below.
       if (s.updates === 0) lines.push("No pending updates");
     }
-    for (const w of warn) lines.push(w.tip);
-    lines.push(spaces().some((p) => p.machine === m.name) ? "Click: go to its space" : "Click: new space there");
+    for (const w of marks) if (w.tip) lines.push(w.tip);
     return lines.join("\n");
   }
 
-  go(name) {
-    const space = spaces().find((p) => p.machine === name);
-    if (space) run("space.select", { id: space.id });
-    else run("space.new", { machine: name ?? "" });
+  // Set only on change: setting re-renders every mod, this one too.
+  publish(cx) {
+    const out = {};
+    for (const m of machines()) {
+      const s = this.state[m.name ?? ""];
+      const marks = this.marks(m, s);
+      out[m.name ?? ""] = {
+        marks: marks.map(({ text, level, kind }) => ({ text, level, kind })),
+        worst: marks.find((w) => w.kind !== "quiet")?.level ?? null,
+        tip: this.tip(m, s, marks),
+      };
+    }
+    if (JSON.stringify(shared(KEY)) === JSON.stringify(out)) return;
+    cx.spawn(async () => setShared(KEY, out));
   }
 
-  render() {
-    const t = theme();
-    const rail = narrow();
-    const rows = machines().map((m) => {
-      const key = m.name ?? "";
-      const s = this.state[key];
-      const d = s?.error ? null : s?.data;
-      const warn = this.warnings(m, s);
-      // Only real trouble colors the rail's dot; reboot and updates are routine.
-      const worst = warn.find((w) => !w.quiet)?.level;
-      const mc = this.color(t, m.name);
-      const active = spaces().find((p) => p.active)?.machine === m.name;
-      const row = h_flex()
-        .id(`fleet-${key || "local"}`)
-        .h(ROW)
-        .flex_none()
-        .rounded(8)
-        .items_center()
-        .cursor_pointer()
-        // the rail has no names to brighten; expanded, the active tab's fill
-        .when(active, (el) => el.bg(rail ? t.selected : t.background))
-        .hover((st) => st.bg(t.hover))
-        .tooltip(this.tip(m, s, warn))
-        .on_click(() => this.go(m.name));
-      if (rail) {
-        // A 32 px cell, as ax-side's rail cells, so the highlight matches theirs.
-        return h_flex().flex_none().justify_center().child(row.w(32).rounded(6).justify_center()
-          .child(div().size(8).rounded(4).bg(worst ? t[worst] : mc)));
-      }
-      const loadHigh = d && d.cpus > 0 && d.load >= d.cpus;
-      const diskLevel = d?.disk ? (d.disk.pct >= 90 ? "blocked" : d.disk.pct >= 80 ? "working" : null) : null;
-      return row
-        .px(8)
-        .gap(7)
-        .child(div().size(8).flex_none().rounded(4).bg(mc))
-        .child(div().flex_1().min_w(0).truncate().text_color(m.layout === "unavailable" ? t.dim : active ? t.foreground : t.muted).child(m.name ?? "This computer"))
-        .children(warn.map((w) => w.quiet
-          ? div().flex_none().text_size(w.size ?? 11).text_color(t.dim).child(w.text)
-          : div().flex_none().px(5).h(16).flex().items_center().rounded(5).bg(t[w.level] + "26")
-            .text_size(10.5).font_semibold().text_color(t[w.level]).child(w.text)))
-        .when(Boolean(diskLevel), (el) => el.child(
-          div().flex_none().text_size(11).text_color(t[diskLevel]).child(`disk ${d.disk.pct}%`)))
-        .when(Boolean(loadHigh), (el) => el.child(
-          div().flex_none().text_size(11).text_color(t.blocked).child(`load ${d.load.toFixed(1)}`)));
-    });
-    return v_flex()
-      .size_full()
-      .bg(t.chrome)
-      .text_size(12.5)
-      .when(!rail, (el) => el.child(
-        // As ax-side's Agents heading: 30 px high, 6 px below the top.
-        h_flex().px(16).h(30).mt(6).flex_none().items_center()
-          .child(div().text_size(11.5).font_medium().text_color(t.dim).child("Fleet"))))
-      .child(v_flex().id("fleet-list").flex_1().min_h(0).px(rail ? 0 : 8).pt(rail ? 8 : 0).overflow_y_scrollbar().children(rows));
+  render(cx) {
+    if (!checking()) this.publish(cx);
+    return div();
   }
 }
