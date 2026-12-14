@@ -15,7 +15,7 @@
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
+import { agents, spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
 import { nameColor, attention, fleetMarks, fleetTip, railBadge } from "./fleet.js"; // AX
 
 // Where a space is now: its first terminal's live folder, else where it was made.
@@ -506,7 +506,7 @@ export class SpaceList {
         .when(!collapsed, el => el.size(11)); // AX: a section label's icon
       const fleet = { marks: fleetMarks(t, m, connected), sign: attention(t, m), ink: nameColor(t, m, connected), badge: railBadge(t, m, connected), tip: fleetTip(m) }; // AX
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(fleet.badge ?? t.dim); // AX: shown only when something is wrong
-      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
+      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7).text_size(11).text_color(t.dim)
         .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : connected && fleet.tip || (m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))) // AX: Fleet's numbers while connected
         .when(!collapsed && Boolean(fleet.tip), el => el.tooltip(fleet.tip)) // AX
         // AX: a section label, as "Spaces" and "Agents", with room above each
@@ -620,13 +620,27 @@ export class SpaceList {
       .when(j.divergent, (el) => el.child(pill("divergent")));
   }
 
+  // AX: how many of the space's agents need you (blocked, or done while you
+  // weren't looking), as a filled badge in the status color the agents list
+  // uses: pink while one is blocked, else green; nothing when none do.
+  needsBadge(w, t) {
+    const mine = agents().filter(a => a.space === w.id && (a.status === "blocked" || a.status === "done"));
+    const n = mine.length;
+    if (!n) return div();
+    const blocked = mine.some(a => a.status === "blocked");
+    return div().flex_none().px(5).h(15).flex().items_center().rounded(8)
+      .bg(blocked ? t.blocked : t.done).text_size(10).font_semibold().text_color(blocked ? t.ansi15 : t.chrome)
+      .tooltip(`${n} ${n === 1 ? "agent needs" : "agents need"} you`).child(String(n));
+  }
+
   // AX: how many tabs a space has, as a small outlined number at the row's
   // end; nothing for one tab, the usual case.
   tabCount(w, t) {
     const n = (w.tabs ?? []).length;
     if (n < 2) return div();
+    // On the selected row `border` is the row's own color: a lighter outline.
     return div().flex_none().px(4).h(15).flex().items_center().rounded(4)
-      .border(1).border_color(t.border).text_size(10).text_color(t.dim)
+      .border(1).border_color(w.active ? t.dim + "80" : t.border).text_size(10).text_color(t.dim)
       .tooltip(`${n} tabs`).child(String(n));
   }
 
@@ -642,7 +656,9 @@ export class SpaceList {
       .flex_none()
       .justify_center()
       .rounded(7)
-      .when(on, (el) => el.bg(t.selected))
+      .when(on, (el) => el.bg(t.selected)
+        // AX: a pink bar at the left, as VS Code marks its active view.
+        .child(div().absolute().left(3).top(8).bottom(8).w(2).rounded(1).bg(t.ansi1)))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -685,6 +701,7 @@ export class SpaceList {
             .child(emoji ? div().text_size(13).child(emoji) : div().size(9).rounded(3).bg(fill))))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.foreground : t.muted).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
           .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())
+          .child(this.needsBadge(w, t)) // AX
           .child(this.tabCount(w, t)), // AX
       );
   }

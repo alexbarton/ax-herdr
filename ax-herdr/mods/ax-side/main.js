@@ -68,7 +68,10 @@ export default class SheetSide extends View {
     const needs = groupedBySpace() ? list.filter(a => a.status === "blocked").length : 0;
     return h_flex().gap(6).items_center().child("Agents")
       .when(list.length > 0, el => el.child(div().text_color(t.dim).opacity(0.8).child(String(list.length))))
-      .when(needs > 0, el => el.child(div().text_color(t.blocked).child(`${needs} ${needs === 1 ? "needs" : "need"} you`)));
+      // AX: a filled badge in the blocked color, as in the space rows.
+      .when(needs > 0, el => el.child(div().flex_none().px(6).h(16).flex().items_center().rounded(8)
+        .bg(t.blocked).text_size(10.5).font_semibold().text_color(t.ansi15)
+        .child(`${needs} ${needs === 1 ? "needs" : "need"} you`)));
   }
 
   heading(t, title) {

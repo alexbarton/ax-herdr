@@ -1341,7 +1341,7 @@ export default class Jj extends View {
         .when(!bare, el => el.border_b(1).border_color(t.border))
         .when(Boolean(detail), el => el.child(div().id("jj-back").w(20).cursor_pointer().text_color(t.muted).hover(s => s.text_color(t.foreground))
           .on_click((_e, cx) => this.closeDetail(cx)).child("←")))
-        .child((bare ? div().font_medium().text_size(12.5) : div().font_semibold()).mr(4).child("JJ"))
+        .child((bare ? div().font_medium().text_size(12.5) : div().font_semibold()).mr(4).child("Jujutsu"))
         .when(Boolean(this.root), el => el.child(tab("status", "Status")).child(tab("log", "Log")))
         .child(div().flex_1())
         .when(Boolean(shown) && Boolean(this.root), el => el

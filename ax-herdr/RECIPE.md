@@ -1,7 +1,9 @@
 # AX-Herdr
 
-A Herdr layout for working in Jujutsu repositories, in AX-Monokai colors.
-A JJ side panel shows the focused repository's log and status and acts on
+A Herdr layout for working in Jujutsu repositories, in AX-Monokai colors:
+a calm, grey-olive base with pink and orange only where you are and what
+needs you.
+A Jujutsu side panel shows the focused repository's log and status and acts on
 it: new change, describe, bookmark, undo, push. The spaces sidebar shows
 each space's `jj` change instead of "(detached)". The tab bar says which
 machine and space you're on, and the sidebar's machine headers show what
@@ -25,11 +27,18 @@ Left to right:
     prefix in magenta (`ansi5`), `●` when the working copy has changes
     (nothing when it's empty), `↑N` for commits below `@` not pushed to
     any remote, and red "conflict" or "divergent" pills. Git repositories
-    look as in the shipped sidebar. A space with two or more tabs ends its
-    row with the count in a small outlined box (10 px, dim). The shown
-    space gets the `selected` row background; the focused agent has
-    bright text on a softer one (the terminal's `background`), the others
-    are muted. Every agent section heading has a fold chevron.
+    look as in the shipped sidebar. A space whose agents need you ends
+    its row with a filled badge (15 px high, 10 px semibold count): pink
+    (`blocked`, white text) while one is blocked, else green (`done`,
+    text in `chrome`) for done ones. A space with two or more tabs then
+    shows the count in a small outlined box (10 px, dim; a lighter
+    outline on the shown space's row). The shown space gets the `selected`
+    row background and a 2 px pink (`ansi1`) bar at its left, inset 3 px
+    and 8 px from top and bottom; the focused agent has bright text on a
+    softer fill (the terminal's `background`), the others are muted. The
+    Agents heading shows "N need(s) you" as a filled pink badge (16 px
+    high, 10.5 px semibold) when agents are grouped by space. Every agent
+    section heading has a fold chevron.
   - **Machine headers** in Spaces (once Herdr knows another machine):
     section labels, not rows: 11 px semibold, the shipped dim server or
     monitor icon at 11 px, and 10 px above every group but the first.
@@ -38,31 +47,37 @@ Left to right:
     Fleet's marks, only what needs attention (see How it behaves). `+`
     and the fold chevron sit at the right and show only while the pointer
     is on the header; a folded group keeps its chevron. A machine without
-    spaces shows only its header.
+    spaces shows only its header. Its hover background has 7 px corners,
+    as the space rows'.
   - **Footer** (32 px): the shipped sidebar footer.
 - **Work area**, to the right:
   - **Tab bar** (46 px): the shipped sheet tab bar with panel buttons at its
-    right: Files, Changes and an always-shown **JJ**. Before the tabs, a
-    breadcrumb: for a space on another machine a 7 px dot in the machine's
-    color, its name (muted) and `›` (dim); a `danger` machine is a solid
-    pill in its color with `⚠` and its name instead. Then the space's name
-    in the foreground color. Each tab shows the key that selects it as a dim
-    digit after its name (`1`…`9`, from `keys.json`'s `tab.select:N`), and a
-    split tab its pane count in the same outlined box as the sidebar's tab
-    counts. An unnamed shell tab is named after its folder: nothing at the
-    space's root (its digit tells it apart), the path below the root, else
-    the folder with `~`. The active tab's `×` shows only while the pointer
-    is on the tab. Inactive tabs are outlined in `border`, open at the
-    bottom, 4 px apart, with dim labels and icons at 40%; the active tab is
-    semibold and the only filled one, joining the terminal below. Tabs
-    scrolled out of view show as a count at that end of the bar, which opens
-    a list of them.
+    right: Files, Changes and an always-shown **Jujutsu** (icons only when
+    the bar is narrow). The open one has no fill, only bright text and a 2
+    px pink (`ansi1`) line inset 9 px from its sides, level with the active
+    tab's top edge. Before the tabs, a breadcrumb: for a space on another
+    machine a 7 px dot in the machine's color, its name (muted) and `›`
+    (dim); a `danger` machine is a solid pill in its color with `⚠` and its
+    name instead. Then the space's name in the foreground color. Each tab
+    shows the key that selects it as a dim digit after its name (`1`…`9`,
+    from `keys.json`'s `tab.select:N`), and a split tab a 12 px split icon
+    and its pane count, in the digit's color. An unnamed shell tab is named
+    after its folder: nothing at the space's root (its digit tells it
+    apart), the path below the root, else the folder with `~`. The active
+    tab's `×` shows only while the pointer is on the tab. Inactive tabs are
+    outlined in `border`, open at the bottom, 4 px apart, with dim labels
+    and icons at 40%; the active tab is semibold and the only filled one,
+    joining the terminal below, with a 1 px pink (`ansi1`) top edge that
+    follows its rounded corners. A hovered inactive tab gets an orange
+    (`ansi3`) top edge instead of its outline; the sides' 1 px becomes
+    padding, so nothing moves. Tabs scrolled out of view show as a count at
+    that end of the bar, which opens a list of them.
   - **The tab's panes** on the terminal background, 1 px apart. Only
     split panes are framed and get a 24 px header; a tab's only pane has
-    neither. The focused split pane gets a 1 px `accent` frame, the others
+    neither. The focused split pane gets a 1 px `#51584e` frame, the others
     fade by 15% (`veil`).
   - **Side panel** (428 px, 280–900 px, hidden until a panel button is
-    used): Files, Changes or JJ, drawn without their own border.
+    used): Files, Changes or Jujutsu, drawn without their own border.
   - An 8 px margin right of the panes and below the work area.
 
 **Pane headers:** program icon, title, folder (`~` for that machine's home)
@@ -71,9 +86,9 @@ is in the foreground color, the others' dim. Only a pane on a `danger`
 machine is marked here, with a tint and a `⚠` pill in the machine's
 color; other machines are marked once, in the tab bar.
 
-**JJ panel** (`ax-jj`), top to bottom:
+**Jujutsu panel** (`ax-jj`), top to bottom:
 
-- A head with "JJ", the tabs **Status** and **Log**, and the working
+- A head with "Jujutsu", the tabs **Status** and **Log**, and the working
   copy's file count and `+added −removed` lines.
 - **Status:** the working-copy change and its parents (change ID with its
   unique prefix in magenta, commit ID, bookmarks as green outlined pills,
@@ -134,8 +149,12 @@ a blocked one, a green dot for a done one. The selected row has the
 machine), each with a `+` and where it goes.
 
 **Theme** `ax-monokai`: Monokai colors on `#272822`, chrome `#1e1f1c`,
-working `#fd971f`, blocked `#f92672`, done `#a6e22e`. It's the Herdr build
-(`out/herdr-app.json`) of [AX-Monokai](https://github.com/alexbarton/ax-monokai), which
+selected `#3e3d32`, working `#fd971f`, blocked `#f92672`, done `#a6e22e`.
+As in AX-Monokai's VS Code theme, signal colors are thin lines and
+badges, never fills: pink (`ansi1`, `#f92672`, also `blocked`) marks
+where you are and what needs you, orange (`ansi3`, `#fd971f`) a hover.
+They're taken from the theme, so another theme brings its own. It's the
+Herdr build (`out/herdr-app.json`) of [AX-Monokai](https://github.com/alexbarton/ax-monokai), which
 has matching themes for other terminals and editors.
 
 ## How it behaves
@@ -175,7 +194,7 @@ has matching themes for other terminals and editors.
 - **Side panel:** a panel button shows that panel, or hides the side
   panel if it shows it already. The panel is remembered per space; a new
   space keeps the panel as the previous space had it.
-- **JJ panel:** follows the focused pane's folder, local or remote. Local
+- **Jujutsu panel:** follows the focused pane's folder, local or remote. Local
   repositories are watched, remote ones polled. Clicking a file shows its
   diff (again: hides it); `⏎`, a double-click or the expand icon opens it
   in the diff dialog, where `j` `k` switch files, `⇧J` `⇧K` and Space
@@ -207,9 +226,9 @@ has matching themes for other terminals and editors.
   space "notes" on the machine prod. ↑ ↓ move (round the ends), hovering
   selects, ↩ or a click goes there (zooming the pane first if another
   pane of its tab is zoomed), Esc closes.
-- **Keys:** `cmd-p` opens Go to. `cmd-shift-j` shows the JJ panel and
+- **Keys:** `cmd-p` opens Go to. `cmd-shift-j` shows the Jujutsu panel and
   gives it the keyboard; inside, `cmd-shift-j` goes back to the pane.
-  `cmd-alt-j`, `cmd-alt-f` and `cmd-alt-c` toggle the JJ, Files and
+  `cmd-alt-j`, `cmd-alt-f` and `cmd-alt-c` toggle the Jujutsu, Files and
   Changes panels without taking the keyboard. In the panel, `?` lists
   its keys: `1` `2` Status/Log, `j` `k` or arrows to move, `⏎` to open
   (a revision, or the shown file's diff in the dialog),
@@ -236,7 +255,8 @@ has matching themes for other terminals and editors.
 
 - **Layout** `layouts/AX-Herdr.json`, cloned from `main` 0.1.20: `root`
   row (`chrome`, own title bar, traffic lights at 12, 16;
-  `terminal_padding` `[6, 4]`) → `sidebar` column (`sidebar-top`,
+  `terminal_padding` `[6, 4]`; the tab block's pane focus line
+  `#51584e`) → `sidebar` column (`sidebar-top`,
   `sidebar-lists` column with `spaces` and `agents`, `sidebar-footer`) and
   `work` column (`tabs`, `work-body` row with the `sheet` row of `main`
   (the tab block) and `panel` column with the `panel-body` stack of
@@ -253,7 +273,10 @@ has matching themes for other terminals and editors.
     whose HEAD is under `refs/jj/`, before its first commit), and
     publishes which space is a worktree of which as shared
     `space.parents` (in `ordered()`); `agents.js` gives the focused
-    agent the `background` fill instead of `selected`; `menus.js` offers
+    agent the `background` fill instead of `selected`; `spaces.js`'s
+    `needsBadge()` (from `agents()`) and `tabCount()` end each space row,
+    and the selected row gets the pink bar; `main.js` draws the Agents
+    heading's badge; `menus.js` offers
     the JJ workspace items where `jj root` succeeds; `main.js` moves the
     rail's expand button to the top (`railToggleBelow()`). `fleet.js`
     draws the machine headers' additions (name color, `⚠`, Fleet's marks
@@ -261,12 +284,14 @@ has matching themes for other terminals and editors.
     lines marked `AX`, and drops the shipped "New space there" row and
     green connected dot.
   - `ax-tabs` (clone of `sheet-tabs`), props `panels` (`files`,
-    `changes`, `jj`): wins over the shared `workspace.panels`; JJ is
+    `changes`, `jj`): wins over the shared `workspace.panels`; Jujutsu is
     always offered, last. Commands `ax-tabs.jj`, `ax-tabs.toggle-jj`,
     `-files`, `-changes`, and the palette entries in its `mod.json`.
     Adds `breadcrumb()`, `tabName()` (with `shellPlace()`; the space's
     root is `git rev-parse --show-toplevel` of its first pane's folder,
-    asked once per folder) and `paneCount()` (from `panes()`). Its
+    asked once per folder) and `paneCount()` (from `panes()`, with the
+    shipped `mods/pane/split-right.svg`). `signal()` takes pink and orange
+    from the theme's `ansi1` and `ansi3`. Its
     `keepRecent()`, run on every render, keeps the panes you were in
     (newest first, up to 30) in shared `ax-tabs.recent` for Go to; a pane
     of a machine whose layout hasn't loaded yet (ids `<machine>/<pane>`)
@@ -321,7 +346,7 @@ has matching themes for other terminals and editors.
   Herdr's home (`settings.json`, `probe.sh`, `machines.json`,
   `machines.local.json`).
 - Needs `jj` on every machine whose repositories you open; without it the
-  JJ panel and the sidebar's `jj` state stay empty, Git repos are fine.
+  Jujutsu panel and the sidebar's `jj` state stay empty, Git repos are fine.
 - Mods can't import each other's files, so `ax-machines` publishes the
   machine table and `ax-fleet` its findings as shared state; `ax-tabs`,
   `ax-pane`, `ax-side` and `ax-fleet` only read them. Until then, a
@@ -362,19 +387,23 @@ has matching themes for other terminals and editors.
 - A space on another machine shows a dot and the machine's name before
   the tabs; the same machine's header in Spaces has its name in that
   color.
-- Splitting a pane gives both panes a header and the tab a `2` box;
+- Splitting a pane gives both panes a header and the tab a split icon
+  with `2`;
   closing one removes them. A space with two tabs shows `2` in the
   sidebar.
 - With another machine added, a machine whose disk is at least 80% full
   shows `disk N%` after its name in its Spaces header within 30 seconds;
-  a healthy one shows only its name. A `danger` machine shows `⚠` after
-  its name, in its own color, and the same color in its tab bar pill.
-- An agent that becomes blocked puts "1" on the Dock icon.
+  a healthy one shows only its name. A `danger` machine shows a red `⚠`
+  after its name, which keeps its own color, as does its tab bar pill.
+- An agent that becomes blocked puts "1" on the Dock icon and a pink
+  `1` badge on its space's row.
+- The active tab has a pink top edge; hovering another tab gives it an
+  orange one without moving any tab.
 - A space in a Jujutsu repository shows `@`'s change ID, and `●` once
   its working copy has changes.
-- The JJ button opens the panel; `cmd-shift-j` focuses it and back; the
-  log shows the graph; Describe… opens the dialog, and saving updates the
-  panel.
+- The Jujutsu button opens the panel and gets a pink line;
+  `cmd-shift-j` focuses it and back; the log shows the graph; Describe…
+  opens the dialog, and saving updates the panel.
 - On the Status tab, `⏎` opens the shown file's diff in a large dialog;
   `Esc` closes it and the panel has the keyboard again.
 - With the Describe dialog or the worktree dialog open, `cmd-w` closes

@@ -44,12 +44,11 @@ function shortPath(cwd, h) {
   return cwd === h ? "~" : cwd.startsWith(h + "/") ? "~" + cwd.slice(h.length) : cwd;
 }
 
-// AX: how many panes a split tab has, as the spaces sidebar shows its tab
-// counts: a small outlined number, in the key digit's color.
+// AX: how many panes a split tab has: a split icon and the number, in the
+// key digit's color (an outlined number beside the digit read as "3 3").
 function paneCount(n, t, color) {
-  return div().flex_none().px(4).h(15).flex().items_center().rounded(4)
-    .border(1).border_color(t.border).text_size(10).text_color(color)
-    .tooltip(`${n} panes`).child(String(n));
+  return h_flex().flex_none().gap(2).items_center().text_size(10.5).text_color(color)
+    .tooltip(`${n} panes`).child(svg("mods/pane/split-right.svg").size(12)).child(String(n));
 }
 
 // AX: where the tabs are, as a breadcrumb before them: another machine
@@ -88,6 +87,11 @@ function mix(background, foreground, weight) {
     return Math.round(base + (ink - base) * weight).toString(16).padStart(2, "0");
   }).join("");
 }
+
+// AX: AX-Monokai's signal colors, as VS Code uses them: pink marks where you
+// are (active tab, open panel), orange a hover. The theme's ANSI colors, so
+// another theme brings its own.
+const signal = t => ({ pink: t.ansi1, orange: t.ansi3 });
 
 function shownPanel(panel, body) {
   return panel && !panel.hidden ? body?.active ?? null : null;
@@ -393,7 +397,7 @@ export default class Tabs extends View {
     const captionWidth = w?.buttons && compact ? 3 * 20 + 2 * 4 : captions;
     const tabRoom = rowWidth - left - right - restore - captionWidth - 28;
     // Keep room for the active tab before giving any of it to the panels.
-    const panelWidths = (enabled.includes("files") ? 64 : 0) + (enabled.includes("changes") ? 86 : 0) + 50;
+    const panelWidths = (enabled.includes("files") ? 64 : 0) + (enabled.includes("changes") ? 86 : 0) + 82;
     const iconWidths = enabled.filter(panel => panel === "files" || panel === "changes" || panel === "jj").length * 32;
     const panelLabels = tabRoom >= 110 + panelWidths;
     const panelIcons = panelLabels || tabRoom >= 110 + iconWidths;
@@ -441,8 +445,11 @@ export default class Tabs extends View {
         // AX: inactive tabs are outlined, open at the bottom, so the active tab is the
         // only filled one and stands out even when it shows only an icon.
         .when(!c.active, el => el.border_t(1).border_x(1).border_color(t.border)) // AX
-        .when(!programSheet, el => el.hover(s => c.active ? s.bg(t.hover) : s.bg(t.hover).text_color(t.muted))) // AX
+        .when(!programSheet, el => el.hover(s => c.active ? s.bg(t.hover) : s.bg(t.hover).text_color(t.muted)
+          // AX: an orange top edge only, as VS Code's hover line: the sides' 1 px goes to padding, so nothing moves.
+          .border_x(0).px(14).border_color(signal(t).orange)))
         .text_color(ink)
+        .when(c.active, el => el.border_t(1).border_color(signal(t).pink)) // AX: pink top edge, as VS Code's active tab; follows the rounded corners
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = c.id; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => {
           const from = this.pressed; this.pressed = null;
@@ -503,11 +510,14 @@ export default class Tabs extends View {
     this.syncPanel(space, panel, body, enabled, cx);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
-      return h_flex().id(`panel-${id}`).h(28).px(9).gap(6).flex_none().items_center().rounded(7)
+      // AX: a button, not a tab: no fill when open, a short pink line instead,
+      // inset from the rounded corners and level with the active tab's edge.
+      return h_flex().id(`panel-${id}`).relative().h(28).px(9).gap(6).flex_none().items_center().rounded(7)
         .accessibility_label(label).when(!panelLabels, el => el.tooltip(label))
-        .text_size(12.5).when(on, el => el.bg(t.selected)).text_color(on ? t.foreground : t.muted)
+        .text_size(12.5).text_color(on ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
-        .on_click((_e, cx) => this.choosePanel(space, on ? null : id, cx)).child(svg(icon).size(14)).when(panelLabels, el => el.child(label));
+        .on_click((_e, cx) => this.choosePanel(space, on ? null : id, cx)).child(svg(icon).size(14)).when(panelLabels, el => el.child(label))
+        .when(on, el => el.child(div().absolute().top(-(TAB_HEIGHT - 28) / 2).left(9).right(9).h(2).rounded(1).bg(signal(t).pink)));
     };
     const windowIcon = name => svg(`mods/tabs/win-${name}.svg`).size(windows && !compact ? 16 : 14);
     const captionSize = compact ? 20 : windows ? 28 : 22;
@@ -540,7 +550,7 @@ export default class Tabs extends View {
       .child(h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center()
         .when(panelIcons && enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
         .when(panelIcons && enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
-        .when(panelIcons, el => el.child(panelButton("jj", "JJ", "mods/ax-jj/jj.svg")))
+        .when(panelIcons, el => el.child(panelButton("jj", "Jujutsu", "mods/ax-jj/jj.svg")))
         .when(w?.buttons, el => el.child(h_flex().ml(compact ? 0 : 16).gap(compact ? 4 : 8).flex_none()
           .child(button("minimize", windowIcon("min"), "Minimize", () => run("window.minimize"), !windows, captionSize))
           .child(button("maximize", windowIcon(w.maximized ? "restore" : "max"), w.maximized ? "Restore" : "Maximize", () => run("window.maximize"), !windows, captionSize))
