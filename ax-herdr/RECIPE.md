@@ -18,8 +18,10 @@ Left to right:
 
 - **Sidebar** (`sidebar`, 268 px, 44–480 px; folds to a rail), on the
   theme's `chrome` (`#1e1f1c` in `ax-monokai`):
-  - **Top bar** (46 px): sidebar toggle and the search/palette field, as
-    in the shipped layout.
+  - **Top bar** (46 px): sidebar toggle and a "Go to…" field (a 1 px
+    `border` outline, no fill) with a magnifier and its shortcut (⌘P); a
+    click opens the Go to dialog over the field, its top left on the
+    field's, not the command palette.
   - **Spaces** and **Agents** (equal share, at least 90 px each), split by
     a 1 px `border` line that turns `accent` on hover and while dragging.
     Spaces are grouped by machine. A space in a colocated Jujutsu
@@ -49,7 +51,9 @@ Left to right:
     is on the header; a folded group keeps its chevron. A machine without
     spaces shows only its header. Its hover background has 7 px corners,
     as the space rows'.
-  - **Footer** (32 px): the shipped sidebar footer.
+  - **Footer** (32 px): the shipped sidebar footer, plus a lightning bolt
+    button left of Settings that opens the command palette (tooltip "Run a
+    command ⇧⌘P"; not on the rail).
 - **Work area**, to the right:
   - **Tab bar** (46 px): the shipped sheet tab bar with panel buttons at its
     right: Files, Changes and an always-shown **Jujutsu** (icons only when
@@ -123,7 +127,8 @@ the change ID, the file and its place (`3/7`), at most 8 file rows, then
 the file's diff as in the panel.
 
 **Go to dialog** (`ax-picker`, `cmd-p`): a popup 640 px wide, 84 px below
-the window's top, with its own frame (14 px corners, 1 px `border`,
+the window's top (opened from the sidebar field: over the field, its top
+left on the field's), with its own frame (14 px corners, 1 px `border`,
 `popover` background, a large shadow). A search field, then one 48 px row
 per pane, seven rows before the list scrolls, then a footer of keycaps
 (↑ ↓ Navigate, ↩ Go, Esc Close, ⌘P ↩ Back and forth) on a faint wash.
@@ -226,7 +231,7 @@ has matching themes for other terminals and editors.
   space "notes" on the machine prod. ↑ ↓ move (round the ends), hovering
   selects, ↩ or a click goes there (zooming the pane first if another
   pane of its tab is zoomed), Esc closes.
-- **Keys:** `cmd-p` opens Go to. `cmd-shift-j` shows the Jujutsu panel and
+- **Keys:** `cmd-p` opens Go to, and closes it while it's open. `cmd-shift-j` shows the Jujutsu panel and
   gives it the keyboard; inside, `cmd-shift-j` goes back to the pane.
   `cmd-alt-j`, `cmd-alt-f` and `cmd-alt-c` toggle the Jujutsu, Files and
   Changes panels without taking the keyboard. In the panel, `?` lists

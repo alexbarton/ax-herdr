@@ -1,10 +1,13 @@
-import { View, div, image } from "gpui-kit";
+import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { agents, checking, keys, layout, openOverlay, props, run, spaces, theme, updates, window } from "herdr";
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, formatShortcut, icon } from "./menus.js";
 import { SpaceList } from "./spaces.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
+
+const shortcut = (action, mac) =>
+  formatShortcut(keys().find(k => k.section === "global" && k.action === action)?.keys, mac);
 
 export default class SheetSide extends View {
   init(_props, cx) {
@@ -23,17 +26,32 @@ export default class SheetSide extends View {
   button(t, id, glyph, label, action) {
     return h_flex().id(id).size(26).flex_none().items_center().justify_center().rounded(7)
       .text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip(label)
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(action).child(icon(glyph, 15));
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(action).child(typeof glyph === "string" ? icon(glyph, 15) : glyph);
   }
 
+  // AX: the field is search, so it opens ax-picker (panes, spaces, machines);
+  // the command palette has its own button in the footer.
   search(t, mac, width) {
-    const hint = formatShortcut(keys().find(k => k.section === "global" && k.action === "app.palette")?.keys, mac);
+    const hint = shortcut("mod.open:ax-picker", mac);
     return h_flex().id("sheet-search").h(28).flex_1().min_w(0).items_center().px(9).gap(8).rounded(7)
-      .bg(t.hover).text_color(t.dim).hover(s => s.bg(t.selected).text_color(t.foreground)).cursor_pointer()
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(() => run("app.palette"))
-      .child(image("frame/welcome/herdr.png").size(16).rounded(4).flex_none())
-      .child(div().flex_1().min_w(0).truncate().text_size(12.5).child("Search or run"))
+      // AX: an outline, not a fill: filled it looked like the selected space below.
+      .border(1).border_color(t.border).text_color(t.dim)
+      .hover(s => s.border_color(t.input).text_color(t.foreground)).cursor_pointer()
+      .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.fieldBounds = e.bounds; })
+      .on_click(() => this.openPicker())
+      .child(icon("search", 15))
+      .child(div().flex_1().min_w(0).truncate().text_size(12.5).child("Go to…"))
       .when(Boolean(hint) && width >= 210, el => el.child(div().flex_none().text_size(11).child(hint)));
+  }
+
+  // AX: a click opens the picker over the field, its top left on the
+  // field's, as if the field grew into it (⌘P still opens it centered).
+  openPicker() {
+    const b = this.fieldBounds;
+    this.fieldBounds = null;
+    if (!b) return run("mod.open", { name: "ax-picker" });
+    // Kind, frame and size as in ax-picker/mod.json.
+    openOverlay({ mod: "ax-picker", kind: "popup", frame: "none", at: { x: b.x, y: b.y }, width: 640, height: 520 });
   }
 
   toggle(t, narrow) {
@@ -91,13 +109,17 @@ export default class SheetSide extends View {
       .child(this.button(t, "sheet-machines", machine ? "server" : "monitor", label, openMachines).w(22))
       .child(settings.w(22));
 
+    const paletteHint = shortcut("app.palette", window()?.platform === "macos");
+    const palette = this.button(t, "sheet-palette", svg("mods/ax-side/zap.svg").size(15).flex_none(),
+      paletteHint ? `Run a command  ${paletteHint}` : "Run a command", () => run("app.palette"));
+
     // A hairline like the one over Agents: a long list ends here instead of running into the footer.
     return h_flex().size_full().px(8).items_center().justify_between().border_t(1).border_color(t.border)
       .child(h_flex().id("sheet-machines").h(28).min_w(0).px(8).gap(9).items_center().rounded(7)
         .text_size(12.5).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().on_click(openMachines)
         .child(icon(machine ? "server" : "monitor", 15))
         .child(div().min_w(0).truncate().child(label)).child(icon("chevron-down", 13)))
-      .child(settings);
+      .child(h_flex().flex_none().gap(3).child(palette).child(settings));
   }
 
   revealSpace() {
