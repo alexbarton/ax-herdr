@@ -1,6 +1,7 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { closeOverlay, exec, keys, machines, openOverlay, panes, props, run, setShared, shared, spaces, window } from "herdr";
+import { newSpace } from "./sidebar.js";
 import { coreMachines, DEFAULT_COLOR, PALETTE, markFill, place } from "./spaces.js";
 
 export function formatShortcut(keys, mac) {
@@ -103,7 +104,7 @@ export class SidebarMenu {
         action: () => {
           close();
           if (space) run("space.select", { id: space.id });
-          else run("space.new", { machine: name ?? "" });
+          else newSpace(name ?? ""); // AX: at home
         },
       })),
       { label: "Add machine", icon: "plus", action: () => { close(); run("mod.open", { name: "machine-add" }); } },

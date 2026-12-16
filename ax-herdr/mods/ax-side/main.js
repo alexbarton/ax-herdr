@@ -1,10 +1,10 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
-import { agents, checking, keys, layout, openOverlay, props, run, spaces, theme, updates, window } from "herdr";
+import { agents, checking, keys, nextCommand, layout, openOverlay, props, run, spaces, theme, updates, window } from "herdr";
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, formatShortcut, icon } from "./menus.js";
 import { SpaceList } from "./spaces.js";
-import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
+import { newSpace, SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
 
 const shortcut = (action, mac) =>
   formatShortcut(keys().find(k => k.section === "global" && k.action === action)?.keys, mac);
@@ -18,6 +18,14 @@ export default class SheetSide extends View {
     if (this.part === "spaces") {
       this.spaces = new SpaceList(cx, persist);
       this.scroll = ScrollHandle.new();
+      // AX: keys.json's cmd-n / cmd-shift-n, so they start at home too.
+      if (persist) cx.spawn(async () => {
+        for (;;) {
+          const c = await nextCommand();
+          if (c === "new-space") newSpace();
+          else if (c === "new-local-space") newSpace("");
+        }
+      });
     } else if (this.part === "agents") {
       this.agents = new AgentList(cx, persist);
     }
@@ -152,7 +160,7 @@ export default class SheetSide extends View {
         .child(this.toggle(t, narrow))))
       .child(this.heading(t, narrow ? "" : "Spaces").mt(1).mx(narrow ? 0 : 8)
         .when(narrow, el => el.justify_center().px(0))
-        .child(this.button(t, "sheet-new-space", "plus", "New space", () => run("space.new"))))
+        .child(this.button(t, "sheet-new-space", "plus", "New space", () => newSpace())))
       .child(v_flex().id("sheet-spaces").flex_1().min_h(0).px(narrow ? 0 : 8)
         .overflow_y_scrollbar().mode("hover").track_scroll(this.scroll)
         .on_size_change((_size, cx) => {

@@ -12,8 +12,16 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, panes, machines, focused, run, theme, props, closeOverlay, shared, layoutOptions, home, window } from "herdr";
+import { spaces, panes, machines, focused, run, theme, props, closeOverlay, shared, layoutOptions, home, window, exec } from "herdr";
 import { scrollList, step } from "./list.js";
+
+// AX: new spaces start in their machine's home, as ax-side's newSpace() does.
+const newSpace = async (machine, name) => {
+  const folder = machine
+    ? (await exec("sh", ["-c", 'printf %s "$HOME"'], { on: machine }).catch(() => null))?.stdout
+    : home();
+  run("space.new", { machine, ...(folder ? { folder } : {}), ...(name ? { name } : {}) });
+};
 
 const ROW = 48;
 // Seven rows, then the list scrolls.
@@ -181,7 +189,7 @@ export default class Picker extends View {
     if (!r) return;
     this.close();
     if (r.kind === "tab") run("tab.new", { space: r.s.id });
-    else if (r.kind === "space") run("space.new", { machine: r.machine ?? "", ...(r.name ? { name: r.name } : {}) });
+    else if (r.kind === "space") newSpace(r.machine ?? "", r.name);
     else {
       // A tab shows its zoomed pane whichever is focused: zoom to this one first.
       const ps = panes();

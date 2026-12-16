@@ -1,5 +1,7 @@
 {
   "global": {
+    "cmd-n": "ax-side.new-space",
+    "cmd-shift-n": "ax-side.new-local-space",
     "cmd-p": "mod.open:ax-picker",
     "cmd-shift-j": "ax-tabs.jj",
     "cmd-alt-j": "ax-tabs.toggle-jj",
@@ -19,6 +21,10 @@
   },
   "mod:ax-picker": {
     "cmd-p": "overlay.close",
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
+  "mod:ax-new-menu": {
     "cmd-w": "overlay.close",
     "cmd-shift-w": "overlay.close"
   },
@@ -43,10 +49,6 @@
     "cmd-shift-w": "overlay.close"
   },
   "mod:menu": {
-    "cmd-w": "overlay.close",
-    "cmd-shift-w": "overlay.close"
-  },
-  "mod:new-menu": {
     "cmd-w": "overlay.close",
     "cmd-shift-w": "overlay.close"
   }

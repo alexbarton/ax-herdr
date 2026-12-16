@@ -37,10 +37,12 @@ const NOTE_TIME = 10000; // How long a note or info stays, in ms.
 const LOG_LIMIT = 40, FILE_LIMIT = 1000, DIFF_LIMIT = 1500;
 
 // Tasks for an agent started on a revision, in a new tab at the repo root.
+// A third element limits a task to the revisions it's true for.
 const TASKS = [
   ["Review", (c) => `Review the Jujutsu change ${c} in this repository: read it with \`jj show ${c}\` and look for bugs, unclear code and missing tests. Report what you find; don't change any files.`],
   ["Commit message", (c) => `Suggest a commit message for the Jujutsu change ${c}: read it with \`jj show ${c}\` and follow this repository's conventions and its recent history. Show me the message; once I agree, set it with \`jj describe -r ${c}\`.`],
   ["Explain", (c) => `Explain what the Jujutsu change ${c} does and why, from \`jj show ${c}\` and the code around it. Don't change any files.`],
+  ["Solve conflicts", (c) => `Resolve the conflicts in the Jujutsu change ${c}. List them with \`jj resolve --list -r ${c}\` and read the change and its parents to understand both sides. Start a new change on top with \`jj new ${c}\`, edit the conflicted files there until \`jj st\` shows no conflicts, then explain how you resolved each one. Once I agree, fold the resolution into ${c} with \`jj squash\`. Don't push.`, (rev) => rev.conflict],
 ];
 
 // Keys while the panel has the keyboard, shown with "?".
@@ -558,7 +560,8 @@ export default class Jj extends View {
   openAgent(rev, cx) {
     this.clearMessages();
     if (!this.root || !rev?.change) return;
-    const m = { kind: "agent", rev, index: 0, agent: null, error: null };
+    const tasks = TASKS.filter(([, , when]) => !when || when(rev));
+    const m = { kind: "agent", rev, tasks, index: 0, agent: null, error: null };
     this.modal = m;
     cx.spawn(async (cx) => {
       try {
@@ -610,8 +613,8 @@ export default class Jj extends View {
 
   startAgent(i, cx) {
     const m = this.modal;
-    if (m?.kind !== "agent" || !m.agent || !TASKS[i]) return;
-    const [label, task] = TASKS[i], id = revId(m.rev);
+    if (m?.kind !== "agent" || !m.agent || !m.tasks[i]) return;
+    const [label, task] = m.tasks[i], id = revId(m.rev);
     this.modal = null;
     run("tab.new", { name: `${label} ${id}`, space: spaces().find(s => s.active)?.id, folder: this.root, argv: m.agent.run, task: task(id) });
     cx.notify();
@@ -688,7 +691,7 @@ export default class Jj extends View {
       if (k === "shift-tab" || k === "left" || k === "h") { this.cycleRemote(-1, cx); return true; }
       return false;
     }
-    const count = m.kind === "bookmark" ? m.list.length : TASKS.length;
+    const count = m.kind === "bookmark" ? m.list.length : m.tasks.length;
     const choose = (i) => m.kind === "bookmark" ? this.moveBookmark(i, cx) : this.startAgent(i, cx);
     if (k === "j" || k === "down") { m.index = clamp(m.index + 1, 0, count - 1); return true; }
     if (k === "k" || k === "up") { m.index = Math.max(0, m.index - 1); return true; }
@@ -1268,7 +1271,7 @@ export default class Jj extends View {
           .child(this.changeId(t, rev, 12)))
         .when(Boolean(m.error), el => el.child(div().text_size(12).text_color(t.ansi1).child(m.error)))
         .when(!m.error && !m.agent, el => el.child(div().text_size(12).text_color(t.dim).child("Checking installed agents…")))
-        .children(TASKS.map(([label], i) => h_flex().id(`jj-task-${i}`).h(28).px(8).gap(8).items_center().rounded(7)
+        .children(m.tasks.map(([label], i) => h_flex().id(`jj-task-${i}`).h(28).px(8).gap(8).items_center().rounded(7)
           .when(i === m.index, e => e.bg(t.selected)).when(Boolean(m.agent), e => e.cursor_pointer().hover(s => s.bg(t.hover)))
           .on_click((_e, cx) => this.startAgent(i, cx))
           .child(div().w(12).text_size(11).text_color(t.dim).child(String(i + 1)))
