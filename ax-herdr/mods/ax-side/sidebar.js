@@ -1,16 +1,14 @@
-import { exec, home, layout, layoutOptions, run, setShared, shared, spaces, window } from "herdr";
+import { home, layout, layoutOptions, run, setShared, shared, spaces, window } from "herdr";
 
 export const SIDEBAR = { id: "sidebar" };
 
-// AX: new spaces start in their machine's home, not in the focused
-// terminal's folder (space.new's default on the same machine; neither
-// "~" nor "" works as folder). New tabs keep tab.new's default.
+// AX: new spaces start in their machine's home (from ax-machines), not in
+// the focused terminal's folder (space.new's default on the same machine;
+// neither "~" nor "" works as folder). New tabs keep tab.new's default.
 // machine: a name, "" for this computer, undefined for the shown space's.
-export const newSpace = async machine => {
+export const newSpace = machine => {
   const on = machine === undefined ? spaces().find(s => s.active)?.machine ?? "" : machine;
-  const folder = on
-    ? (await exec("sh", ["-c", 'printf %s "$HOME"'], { on }).catch(() => null))?.stdout
-    : home();
+  const folder = on ? shared("ax-machines.table")?.[on]?.home : home();
   run("space.new", folder ? { machine: on, folder } : { machine: on });
 };
 export const DEFAULT_SIDEBAR_WIDTH = 268;

@@ -12,14 +12,13 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, panes, machines, focused, run, theme, props, closeOverlay, shared, layoutOptions, home, window, exec } from "herdr";
+import { spaces, panes, machines, focused, run, theme, props, closeOverlay, shared, layoutOptions, home, window } from "herdr";
 import { scrollList, step } from "./list.js";
 
-// AX: new spaces start in their machine's home, as ax-side's newSpace() does.
-const newSpace = async (machine, name) => {
-  const folder = machine
-    ? (await exec("sh", ["-c", 'printf %s "$HOME"'], { on: machine }).catch(() => null))?.stdout
-    : home();
+// AX: new spaces start in their machine's home (from ax-machines), as
+// ax-side's newSpace() does.
+const newSpace = (machine, name) => {
+  const folder = machine ? shared("ax-machines.table")?.[machine]?.home : home();
   run("space.new", { machine, ...(folder ? { folder } : {}), ...(name ? { name } : {}) });
 };
 

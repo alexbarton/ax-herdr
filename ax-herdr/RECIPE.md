@@ -255,7 +255,10 @@ has matching themes for other terminals and editors.
 - **+ menu** (tab bar): Terminal, the agents, then New space and, in a
   jj repository (the focused pane's folder), New and Open JJ workspace
   instead of New and Open worktree. Those two rows stay empty until the
-  check is done, so they never swap while you look.
+  check is done, so they never swap while you look. `cmd-shift-t` opens
+  it in the middle of the window (again: closes it); Terminal is chosen
+  at first, `↑` `↓` or `k` `j` choose a row, `⏎` runs it, `1`–`9` start
+  an agent, `Esc` closes.
 - **New spaces start at home:** every New space (the sidebar's `+` and
   machine rows, the + menu, Go to, `cmd-n` on the shown space's machine,
   `cmd-shift-n` on this computer) opens the space in its machine's home
@@ -293,7 +296,8 @@ has matching themes for other terminals and editors.
     heading's badge; `menus.js` offers
     the JJ workspace items where `jj root` succeeds; `sidebar.js` has
     `newSpace(machine)`, which runs `space.new {machine, folder}` with
-    `home()` here or `$HOME` from `exec("sh", ...)` there, used by every
+    `home()` here or the machine's `home` from `ax-machines.table`
+    there (no folder while that is unknown), used by every
     New space in the sidebar and by the commands `ax-side.new-space` and
     `ax-side.new-local-space` (a `nextCommand()` loop in the `spaces`
     copy); `main.js` moves the
@@ -339,7 +343,9 @@ has matching themes for other terminals and editors.
   - `ax-new-menu` (clone of `new-menu`), opened by `ax-tabs`' `+`:
     `init()` runs `jj --ignore-working-copy root` in the focused pane's
     folder; the JJ rows run `ax-tabs.jj-workspace-new` and `-open`, New
-    space runs `ax-side.new-space`. Changed lines are marked `AX`.
+    space runs `ax-side.new-space`. `row()` collects the enabled rows'
+    actions in render order for the arrow keys (`this.sel`, 0 at first).
+    Changed lines are marked `AX`.
   - `ax-badge`: `setBadge()` from `agents()`.
   - `ax-jj`, `ax-jj-describe` (dialog), `ax-jj-workspace` (dialog): run
     `jj` with `exec`; the dialog sets shared `ax-jj.described` and
@@ -349,12 +355,13 @@ has matching themes for other terminals and editors.
   `machine-add`, `agents`, and icons from `workspace-chrome`
   and `pane`.
 - **Keys** in `keys.json`: the `ax-tabs.*` bindings, `cmd-p`
-  (`mod.open:ax-picker`), `cmd-n` (`ax-side.new-space`), `cmd-shift-n`
+  (`mod.open:ax-picker`), `cmd-shift-t` (`mod.open:ax-new-menu`),
+  `cmd-n` (`ax-side.new-space`), `cmd-shift-n`
   (`ax-side.new-local-space`) and the `mod:ax-jj` section; for the
   dialogs and popups (`ax-jj-describe`, `ax-jj-workspace`, `ax-picker`,
   `ax-new-menu`, and the shipped `confirm`, `help`, `machine-add`,
-  `menu`, `prompt`, `worktree`), a `mod:<name>` section each that maps `cmd-w`
-  and `cmd-shift-w` to `overlay.close`.
+  `menu`, `prompt`, `worktree`), a `mod:<name>` section each that maps
+  `cmd-w` and `cmd-shift-w` to `overlay.close`.
   A key in a `mod:<name>` section applies only while that mod has the
   keyboard, so these never change keys elsewhere.
 
@@ -440,7 +447,9 @@ has matching themes for other terminals and editors.
 - With the Describe dialog or the worktree dialog open, `cmd-w` closes
   only the dialog; the tab behind it stays.
 - In this repository the + menu shows New and Open JJ workspace; in a
-  plain git repository New and Open worktree. `cmd-n` opens a space
+  plain git repository New and Open worktree. `cmd-shift-t` then `⏎`
+  opens a new terminal tab; `↓` moves the choice and skips agents that
+  aren't installed. `cmd-n` opens a space
   whose terminal is in `~`, from any folder.
 - `cmd-p`, `↩` goes to the pane you were in before; doing it again comes
   back. A space on another machine shows its machine on its panes' rows;
