@@ -5,8 +5,9 @@
 // pushed yet, an empty (∅) or changed (●) working copy, and conflicts. No
 // bookmark: the nearest one below @ is usually an old or landing one, not the
 // work. Only this file differs from the shipped mod (the JJ_* constants,
-// jjInfo(), check(), due(), gitTail() and jjTail()): after a Herdr update,
-// clone `sheet-side` again and carry these over.
+// jjInfo(), check(), due(), gitTail(), changeId(), jjMarks() and the lines
+// marked AX, as in row()): after a Herdr update, clone `sheet-side` again and
+// carry these over.
 //
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
 // grouped by machine when more than one is known. After a space's name, the repo
@@ -46,6 +47,10 @@ const RAIL_CELL = 32;
 // A space's name and its git tail never shrink below this, so a short one ("api")
 // stays readable instead of turning into an ellipsis next to a long branch.
 const SIDE_MIN = 48;
+// AX: a change ID's unique prefix, nearly always 1 or 2 characters.
+const ID_MIN = 18;
+// AX: which part of a full row gives way first, see gitTail().
+const SHRINK = { name: 10000, id: 100, marks: 1 };
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
 // A repo's name from its git folder: the folder holding .git, a bare repo's own
@@ -580,6 +585,10 @@ export class SpaceList {
   // branch goes when the name already says it (a worktree is named after its branch),
   // and master/main go: nearly every space is on one. When the row is full, it
   // and the name both start from their text's width and give way in proportion.
+  // AX: in separate parts, each clipped, as what can't shrink would be drawn
+  // over the name. They give way in the order of SHRINK: the place with the
+  // name, then the change ID down to its prefix, and in a very narrow sidebar
+  // the marks, so that the badge after them stays.
   gitTail(g, tree, name, t) {
     const raw = g.branch ?? "detached";
     const fullName = name.toLowerCase();
@@ -592,33 +601,40 @@ export class SpaceList {
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
     const repo = tree || same(g.name) ? "" : g.name;
     const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
-    return h_flex()
-      .flex_auto()
-      .min_w(where ? SIDE_MIN : 0)
-      .gap(5)
-      .justify_end()
-      .items_center()
-      .text_size(11.5)
-      .text_color(t.dim)
-      .when(Boolean(where), (el) => el.child(div().min_w(0).max_w(110).truncate().tooltip(where).child(where)))
-      .when(Boolean(g.jj), (el) => el.child(this.jjTail(g.jj, t)))
-      .when(g.ahead > 0, (el) => el.child(div().flex_none().child(`\u2191${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(div().flex_none().child(`\u2193${g.behind}`)));
+    const part = () => h_flex().gap(5).items_center().text_size(11.5).text_color(t.dim);
+    // 5 px to the part before, not the row's 9.
+    const next = () => part().ml(-4);
+    const parts = [];
+    if (where || !g.jj) parts.push(part().flex_auto().flex_shrink(SHRINK.name).min_w(where && !g.jj ? SIDE_MIN : 0).justify_end()
+      .when(Boolean(where), (el) => el.child(div().min_w(0).max_w(110).truncate().tooltip(where).child(where))));
+    if (g.jj) parts.push((where ? next().flex_initial() : part().flex_auto().justify_end())
+      .flex_shrink(SHRINK.id).min_w(ID_MIN).overflow_hidden().child(this.changeId(g.jj, t)));
+    const marks = g.jj ? this.jjMarks(g.jj, t) : [];
+    if (g.ahead > 0) marks.push(div().flex_none().child(`\u2191${g.ahead}`));
+    if (g.behind > 0) marks.push(div().flex_none().child(`\u2193${g.behind}`));
+    if (marks.length) parts.push(next().flex_initial().flex_shrink(SHRINK.marks).min_w(0).overflow_hidden().children(marks));
+    return parts;
   }
 
   // jj's part of the tail: the change ID with its unique prefix in jj's
-  // magenta (as in the prompt and the JJ panel), ● when it has changes
-  // (an empty change is the usual state, so it gets no mark), and red pills.
-  jjTail(j, t) {
+  // magenta (as in the prompt and the JJ panel), cut off after the prefix
+  // when the row is full.
+  changeId(j, t) {
+    return h_flex().min_w(0).overflow_hidden()
+      .child(div().flex_none().font_semibold().text_color(t.ansi5).child(j.prefix))
+      .child(div().min_w(0).overflow_hidden().whitespace_nowrap().text_color(t.dim).child(j.rest));
+  }
+
+  // ● when it has changes (an empty change is the usual state, so it gets no
+  // mark), and red pills.
+  jjMarks(j, t) {
     const pill = (text) => div().flex_none().px(5).h(16).flex().items_center().rounded(5)
       .bg(t.blocked + "26").text_size(10).font_semibold().text_color(t.blocked).child(text);
-    return h_flex().flex_none().gap(5).items_center()
-      .child(h_flex().flex_none()
-        .child(div().font_semibold().text_color(t.ansi5).child(j.prefix))
-        .child(div().text_color(t.dim).child(j.rest)))
-      .when(!j.empty, (el) => el.child(div().flex_none().text_color(t.muted).child("\u25cf")))
-      .when(j.conflict, (el) => el.child(pill("conflict")))
-      .when(j.divergent, (el) => el.child(pill("divergent")));
+    return [
+      ...(j.empty ? [] : [div().flex_none().text_color(t.muted).child("\u25cf")]),
+      ...(j.conflict ? [pill("conflict")] : []),
+      ...(j.divergent ? [pill("divergent")] : []),
+    ];
   }
 
   // AX: how many of the space's agents need you (blocked, or done while you
@@ -700,8 +716,8 @@ export class SpaceList {
           .when(!tree && letters, el => el.child(letterMark(w.name, fill, 18, 10.5)))
           .when(!tree && !letters, el => el.child(h_flex().w(15).flex_none().items_center().justify_center()
             .child(emoji ? div().text_size(13).child(emoji) : div().size(9).rounded(3).bg(fill))))
-          .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.foreground : t.muted).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
-          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())
+          .child(div().flex_initial().flex_shrink(SHRINK.name).min_w(SIDE_MIN).truncate().text_color(on ? t.foreground : t.muted).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name)) // AX: flex_shrink
+          .children(g ? this.gitTail(g, tree, w.name, t) : [div().flex_1()]) // AX
           .child(this.needsBadge(w, t)) // AX
           .child(this.tabCount(w, t)), // AX
       );

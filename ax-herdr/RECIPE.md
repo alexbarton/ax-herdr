@@ -31,7 +31,10 @@ Left to right:
     (`blocked`, white text) while one is blocked, else green (`done`,
     text in `chrome`) for done ones. A space with two or more tabs then
     shows the count in a small outlined box (10 px, dim; a lighter
-    outline on the shown space's row). The shown space gets the `selected`
+    outline on the shown space's row). When a row is full, the repository
+    and branch give way together with the name, then the change ID down to
+    its unique prefix; only a very narrow sidebar cuts off the marks after
+    it. The badge and the tab count stay. The shown space gets the `selected`
     row background and a 2 px pink (`ansi1`) bar at its left, inset 3 px
     and 8 px from top and bottom; the focused agent has bright text on a
     softer fill (the terminal's `background`), the others are muted. The
@@ -211,9 +214,10 @@ has matching themes for other terminals and editors.
   `jj git push --dry-run` first and asks to confirm its output; the
   remote is jj's `git.push` setting, else `origin`. **Ask agent** starts
   Claude (else the first installed agent) in a new tab at the repo root
-  with a task about the revision: review it, write its commit message, or
-  explain it. Hovering a change or commit ID shows a copy icon after it;
-  the footer says "Copied <id>" for 2 seconds.
+  with a task about the revision: review it, write its commit message,
+  explain it or, if it has a conflict, solve that. Hovering a change or
+  commit ID shows a copy icon after it; the footer says "Copied <id>" for
+  2 seconds.
 - **Go to:** opens on the pane you were in before, so `cmd-p`, `↩`
   goes back and forth. Then panes that need you (blocked, then done), the
   other panes you were in lately (newest first), the rest in sidebar
