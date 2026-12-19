@@ -2,12 +2,12 @@
 // finds a detached HEAD (as in every colocated jj repo) or one under refs/jj/
 // (jj's working copy on the root commit, in a repo without commits), it asks
 // jj and shows the working copy's change ID as jj colors it, commits not
-// pushed yet, an empty (∅) or changed (●) working copy, and conflicts. No
-// bookmark: the nearest one below @ is usually an old or landing one, not the
-// work. Only this file differs from the shipped mod (the JJ_* constants,
+// pushed yet, a changed (●) working copy, and conflicts. No bookmark: the
+// nearest one below @ is usually an old or landing one, not the work. What
+// differs from the shipped mod here: the JJ_* constants, SHRINK, ID_MIN,
 // jjInfo(), check(), due(), gitTail(), changeId(), jjMarks() and the lines
-// marked AX, as in row()): after a Herdr update, clone `sheet-side` again and
-// carry these over.
+// marked AX, as in row(). After a Herdr update, clone `sheet-side` again and
+// carry these over, and the other files' changes (see AGENTS.local.md).
 //
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
 // grouped by machine when more than one is known. After a space's name, the repo
@@ -71,7 +71,7 @@ const AT_ONCE = 6;
 // One jj run for a colocated repo: the working copy (@), one remote
 // bookmark (to know whether there are any) and
 // the non-empty commits not on a remote yet. Never snapshots the working
-// copy: ∅/● show what jj saw last (the prompt and the JJ panel snapshot).
+// copy: ● shows what jj saw last (the prompt and the JJ panel snapshot).
 // Not pushed: commits below @ only, as git's "ahead" (@'s own changes are ●).
 const JJ_PUSHED = "remote_bookmarks()..@- ~ empty()";
 const JJ_REVS = `@ | latest(remote_bookmarks()) | (${JJ_PUSHED})`;

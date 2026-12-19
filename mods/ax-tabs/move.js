@@ -31,13 +31,22 @@ export async function moveTab({ id, to, name }, cx) {
   // Parking ends in the background and drops the labels: set them after that.
   await until(cx, "the terminals are still in the old tab", () =>
     !terminals().some((t) => moving.includes(t.address) && t.labels?.["herdr.space"]));
+  // One that fails (its program just ended, say) must not keep the others from
+  // getting their panes back: report it at the end.
+  const moved = [], failed = [];
   for (const terminal of moving) {
-    const r = await hc(["label", terminal, ...labels]);
-    if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+    try {
+      const r = await hc(["label", terminal, ...labels]);
+      if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+      moved.push(terminal);
+    } catch (error) { failed.push(`${terminal}: ${error?.message ?? error}`); }
   }
+  const failure = `Not moved, without a pane if still running: ${failed.join("; ")}`;
+  if (!moved.length) throw new Error(failure);
   await until(cx, "the terminals didn't show up in the space", () =>
-    moving.every((m) => panes().some((p) => p.terminal === m && p.tab === dest)));
+    moved.every((m) => panes().some((p) => p.terminal === m && p.tab === dest)));
   if (!to && name) run("space.rename", { id: space, name });
   if (tab.named) run("tab.rename", { id: dest, name: tab.name });
   run("tab.select", { id: dest });
+  if (failed.length) throw new Error(failure);
 }
