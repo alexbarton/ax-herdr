@@ -11,7 +11,7 @@ on Herdr's own sheet design.
 
 With one local terminal and the side panel closed, it's just the theme:
 
-![AX-Herdr with a single local terminal](calm.png)
+![AX-Herdr with a single local terminal](assets/calm.png)
 
 See [`ax-herdr/RECIPE.md`](ax-herdr/RECIPE.md) for what it shows, how it
 behaves and how it's built.
