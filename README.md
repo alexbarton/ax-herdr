@@ -81,7 +81,7 @@ Build it from there for a newer version; see its
 
 ## Requirements
 
-- Herdr 0.1.20 or later, on macOS (the keys use `cmd`; rebind them on
+- Herdr 0.1.21 or later, on macOS (the keys use `cmd`; rebind them on
   Linux).
 - [Jujutsu](https://jj-vcs.github.io/jj/) (`jj`) for the JJ panel and the
   sidebar's `jj` state; Git repositories work without it.
