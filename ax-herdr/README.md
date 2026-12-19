@@ -10,7 +10,7 @@ This folder holds the layout's files. To add it, ask the coding agent in
 Herdr:
 
 ```text
-Add the layout herdr.dev/layouts/alexbarton/ax-herdr
+Add the layout herdr.dev/layouts/alexbarton/ax-herdr--ax-herdr
 ```
 
 - **[Features, installation, updates and requirements](../README.md)**

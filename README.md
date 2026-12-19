@@ -44,7 +44,7 @@ behaves and how it's built.
 Ask the coding agent in Herdr to add it:
 
 ```text
-Add the layout herdr.dev/layouts/alexbarton/ax-herdr
+Add the layout herdr.dev/layouts/alexbarton/ax-herdr--ax-herdr
 ```
 
 Or by hand, with Herdr running:
@@ -73,9 +73,10 @@ Herdr doesn't update layouts added from herdr.dev: fetch this repository
 again and replace the files. Ask the coding agent in Herdr:
 
 ```text
-Update the layout herdr.dev/layouts/alexbarton/ax-herdr: replace my
-AX-Herdr layout, ax-monokai theme and ax-* mods with the new ones, keep
-mods/ax-machines/machines.local.json, and merge the new keys.json.
+Update the layout herdr.dev/layouts/alexbarton/ax-herdr--ax-herdr:
+replace my AX-Herdr layout, ax-monokai theme and ax-* mods with the new
+ones, keep mods/ax-machines/machines.local.json, and merge the new
+keys.json.
 ```
 
 Or by hand:
