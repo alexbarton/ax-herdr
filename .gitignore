@@ -1,0 +1,12 @@
+# Written by Herdr into mod folders, e.g. by "herdr-app check".
+gpui-kit.d.ts
+jsconfig.json
+
+# Per computer, not shared.
+machines.local.json
+
+# Claude Code's own files.
+.claude/
+
+# macOS
+.DS_Store
