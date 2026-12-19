@@ -20,6 +20,10 @@
     "cmd-w": "overlay.close",
     "cmd-shift-w": "overlay.close"
   },
+  "mod:ax-move-tab": {
+    "cmd-w": "overlay.close",
+    "cmd-shift-w": "overlay.close"
+  },
   "mod:ax-picker": {
     "cmd-p": "overlay.close",
     "cmd-w": "overlay.close",

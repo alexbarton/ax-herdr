@@ -7,6 +7,12 @@
   },
   "palette": [
     {
+      "title": "Move tab to space\u2026",
+      "command": "ax-tabs.move-tab",
+      "group": "Tab",
+      "words": "move send other new space"
+    },
+    {
       "title": "New worktree\u2026",
       "command": "ax-tabs.worktree-new",
       "group": "Space",

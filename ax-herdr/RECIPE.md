@@ -63,10 +63,10 @@ Left to right:
     machine a 7 px dot in the machine's color, its name (muted) and `›`
     (dim); a `danger` machine is a solid pill in its color with `⚠` and its
     name instead. Then the space's name in the foreground color. Each tab
-    shows the key that selects it as a dim digit after its name (`1`…`9`,
-    from `keys.json`'s `tab.select:N`), and a split tab a 12 px split icon
-    and its pane count, in the digit's color. An unnamed shell tab is named
-    after its folder: nothing at the space's root (its digit tells it
+    ends with the key that selects it as dim text (`⌘1`…`⌘9`, from
+    `keys.json`'s `tab.select:N`); before it, a split tab has a 12 px split
+    icon and its pane count, in the same color. An unnamed shell tab is
+    named after its folder: nothing at the space's root (its key tells it
     apart), the path below the root, else the folder with `~`. The active
     tab's `×` shows only while the pointer is on the tab. Inactive tabs are
     outlined in `border`, open at the bottom, 4 px apart, with dim labels
@@ -248,7 +248,11 @@ has matching themes for other terminals and editors.
   (`ax-jj-workspace`). New runs `jj workspace add` into
   `<worktrees.directory>/<repo>/<name>` and opens a space there; Open
   lists the repo's workspaces; Remove closes the shown space and runs
-  `jj workspace remove` from the main workspace.
+  `jj workspace remove` from the main workspace. "Move tab to space…"
+  (`ax-move-tab`) lists the other spaces on the tab's machine and "New
+  space"; typing filters them and names a new one. The tab moves there
+  with its programs running and is shown. Split panes end up side by
+  side, pane names are lost, and mod panes stay in the old tab.
 - **Space menu:** in a jj repository the sidebar's space menu offers New
   and Open JJ workspace (and Remove JJ workspace in a secondary
   workspace) instead of the worktree items.
@@ -310,6 +314,12 @@ has matching themes for other terminals and editors.
     `changes`, `jj`): wins over the shared `workspace.panels`; Jujutsu is
     always offered, last. Commands `ax-tabs.jj`, `ax-tabs.toggle-jj`,
     `-files`, `-changes`, and the palette entries in its `mod.json`.
+    `move.js` moves a tab: `terminal.park` for each terminal, wait until
+    its `herdr.space` label is gone, then `hc label` with the target
+    `herdr.space` and a new `herdr.tab` (an unknown space ID makes a new
+    space). The `ax-move-tab` dialog passes its choice in shared
+    `ax-tabs.move` and runs `ax-tabs.move-tab-go`, as a move inside the
+    dialog would stop when it closes.
     Adds `breadcrumb()`, `tabName()` (with `shellPlace()`; the space's
     root is `git rev-parse --show-toplevel` of its first pane's folder,
     asked once per folder) and `paneCount()` (from `panes()`, with the
@@ -358,8 +368,8 @@ has matching themes for other terminals and editors.
   (`mod.open:ax-picker`), `cmd-shift-t` (`mod.open:ax-new-menu`),
   `cmd-n` (`ax-side.new-space`), `cmd-shift-n`
   (`ax-side.new-local-space`) and the `mod:ax-jj` section; for the
-  dialogs and popups (`ax-jj-describe`, `ax-jj-workspace`, `ax-picker`,
-  `ax-new-menu`, and the shipped `confirm`, `help`, `machine-add`,
+  dialogs and popups (`ax-jj-describe`, `ax-jj-workspace`, `ax-move-tab`,
+  `ax-picker`, `ax-new-menu`, and the shipped `confirm`, `help`, `machine-add`,
   `menu`, `prompt`, `worktree`), a `mod:<name>` section each that maps
   `cmd-w` and `cmd-shift-w` to `overlay.close`.
   A key in a `mod:<name>` section applies only while that mod has the
@@ -405,6 +415,9 @@ has matching themes for other terminals and editors.
 - `cmd-n`, `cmd-shift-n` and the + menu's New space go through
   `ax-side`'s `spaces` copy, so they do nothing while the sidebar is
   hidden (folded to the rail is fine).
+- A tab can't move to a space on another machine. If a move fails halfway,
+  its terminals keep running, possibly without a pane: `hc ls` lists them
+  and `terminal.keep` brings one back.
 - The worktree palette entries only work while `ax-tabs` is shown, and
   so does Go to's recent order: in another layout `cmd-p` lists the panes
   in sidebar order.
@@ -446,6 +459,8 @@ has matching themes for other terminals and editors.
   `Esc` closes it and the panel has the keyboard again.
 - With the Describe dialog or the worktree dialog open, `cmd-w` closes
   only the dialog; the tab behind it stays.
+- "Move tab to space…" moves the shown tab to the chosen space, and its
+  program keeps running.
 - In this repository the + menu shows New and Open JJ workspace; in a
   plain git repository New and Open worktree. `cmd-shift-t` then `⏎`
   opens a new terminal tab; `↓` moves the choice and skips agents that
