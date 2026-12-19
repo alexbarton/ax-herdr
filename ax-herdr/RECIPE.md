@@ -1,14 +1,11 @@
 # AX-Herdr
 
-A Herdr layout for working in Jujutsu repositories, in AX-Monokai colors:
-a calm, grey-olive base with pink and orange only where you are and what
-needs you.
-A Jujutsu side panel shows the focused repository's log and status and acts on
-it: new change, describe, bookmark, undo, push. The spaces sidebar shows
-each space's `jj` change instead of "(detached)". The tab bar says which
-machine and space you're on, and the sidebar's machine headers show what
-needs attention on each machine. `cmd-p` goes to any pane on any machine,
-or back to the last one.
+A calm Herdr layout for working in Jujutsu repositories, in AX-Monokai
+colors. A side panel shows the focused repository's log and status and
+acts on it: new change, describe, bookmark, undo, push. The sidebar shows
+each space's `jj` change and conflicts, and what needs attention on each
+machine, like a full disk or failed units. `cmd-p` goes to any pane on
+any machine, or back to the last one.
 
 ![AX-Herdr](preview.png)
 
