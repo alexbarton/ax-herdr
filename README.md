@@ -9,6 +9,29 @@ on Herdr's own sheet design.
 
 ![AX-Herdr](ax-herdr/preview.png)
 
+## Features
+
+- **Jujutsu panel:** log, status and diffs of the focused repository,
+  local or remote. Create, describe, bookmark, undo and push from there,
+  or ask an agent to review a change or solve its conflicts.
+- **`jj` state for every space:** the sidebar shows the change ID,
+  unpushed commits and conflicts instead of "(detached)".
+- **Go to** (`⌘P`): find any pane on any machine by typing; `⌘P` `⏎`
+  goes back and forth between the last two.
+- **Machine health:** full disks, high load, failed systemd units,
+  pending updates and reboots show up in the sidebar. A healthy machine
+  shows only its name.
+- **Danger machines:** mark production servers, and a `⚠` warns you in
+  the sidebar, the tab bar and the pane headers.
+- **JJ workspaces:** create, open and remove them, each in its own space.
+- **Move tab to space…:** move a tab to another space on its machine
+  while its programs keep running.
+
+Go to lists the pane you were in before first, then the ones that need
+you:
+
+![The Go to dialog with panes on three machines](assets/go-to.png)
+
 With one local terminal and the side panel closed, it's just the theme:
 
 ![AX-Herdr with a single local terminal](assets/calm.png)
