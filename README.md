@@ -7,7 +7,7 @@ for the focused repository, `jj` state in the spaces sidebar, machine
 colors, and every machine's health in the sidebar's machine headers, all
 on Herdr's own sheet design.
 
-![AX-Herdr](ax-herdr/preview.png)
+![AX-Herdr](preview.png)
 
 ## Features
 
@@ -36,31 +36,31 @@ With one local terminal and the side panel closed, it's just the theme:
 
 ![AX-Herdr with a single local terminal](assets/calm.png)
 
-See [`ax-herdr/RECIPE.md`](ax-herdr/RECIPE.md) for what it shows, how it
-behaves and how it's built.
+See [`RECIPE.md`](RECIPE.md) for what it shows, how it behaves and how
+it's built.
 
 ## Install
 
 Ask the coding agent in Herdr to add it:
 
 ```text
-Add the layout herdr.dev/layouts/alexbarton/ax-herdr--ax-herdr
+Add the layout herdr.dev/layouts/alexbarton/ax-herdr
 ```
 
 Or by hand, with Herdr running:
 
-1. Copy `ax-herdr/layouts/*`, `ax-herdr/themes/*` and `ax-herdr/mods/*`
-   into the same folders of `~/.config/herdr-app`. Don't overwrite
-   anything there: rename on a name clash.
-2. Merge `ax-herdr/keys.json` into your `~/.config/herdr-app/keys.json`.
+1. Copy `layouts/*`, `themes/*` and `mods/*` into the same folders of
+   `~/.config/herdr-app`. Don't overwrite anything there: rename on a
+   name clash.
+2. Merge `keys.json` into your `~/.config/herdr-app/keys.json`.
 3. Run `herdr-app check ~/.config/herdr-app/mods/<name>` for each mod.
 4. Switch to it: `herdr-app do layout.switch '{"name":"AX-Herdr"}'`.
    `ctrl-shift-l` switches back.
 
 Before adding it, know that it runs programs on your machines: Fleet
-runs `ax-herdr/mods/ax-fleet/probe.sh` on every machine Herdr knows,
-and the JJ panel runs `jj` (including `jj git push`, after you confirm a
-dry run) and can start agents. See "Watch out" in the recipe.
+runs `mods/ax-fleet/probe.sh` on every machine Herdr knows, and the JJ
+panel runs `jj` (including `jj git push`, after you confirm a dry run)
+and can start agents. See "Watch out" in the recipe.
 
 To color your machines, put per-computer entries in
 `mods/ax-machines/machines.local.json`, e.g.
@@ -73,10 +73,9 @@ Herdr doesn't update layouts added from herdr.dev: fetch this repository
 again and replace the files. Ask the coding agent in Herdr:
 
 ```text
-Update the layout herdr.dev/layouts/alexbarton/ax-herdr--ax-herdr:
-replace my AX-Herdr layout, ax-monokai theme and ax-* mods with the new
-ones, keep mods/ax-machines/machines.local.json, and merge the new
-keys.json.
+Update the layout herdr.dev/layouts/alexbarton/ax-herdr: replace my
+AX-Herdr layout, ax-monokai theme and ax-* mods with the new ones, keep
+mods/ax-machines/machines.local.json, and merge the new keys.json.
 ```
 
 Or by hand:
@@ -85,8 +84,7 @@ Or by hand:
    `themes/ax-monokai.json` with the new ones.
 2. Replace each `mods/ax-*` folder as a whole, so that files removed
    upstream go too. Keep `mods/ax-machines/machines.local.json`.
-3. Merge `ax-herdr/keys.json` into yours again: new keys only arrive this
-   way.
+3. Merge `keys.json` into yours again: new keys only arrive this way.
 4. Run `herdr-app check` for each mod.
 
 Sizes, folds and options you set in the window are kept. Changes made in
