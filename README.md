@@ -11,7 +11,7 @@ in [AX-Monokai](https://github.com/alexbarton/ax-monokai) colors.
 To get it, ask the coding agent in Herdr:
 
 ```text
-Add the layout herdr.dev/layouts/alexbarton/ax-herdr
+Add the layout github.com/alexbarton/ax-herdr
 ```
 
 It runs programs on your machines, so read [Install](#install) first. It
@@ -81,11 +81,11 @@ To color your machines, put per-computer entries in
 
 ## Update
 
-Herdr doesn't update layouts added from herdr.dev: fetch this repository
-again and replace the files. Ask the coding agent in Herdr:
+Herdr doesn't update added layouts: fetch this repository again and
+replace the files. Ask the coding agent in Herdr:
 
 ```text
-Update the layout herdr.dev/layouts/alexbarton/ax-herdr: replace my
+Update the layout github.com/alexbarton/ax-herdr: replace my
 AX-Herdr layout, ax-monokai theme and ax-* mods with the new ones, keep
 mods/ax-machines/machines.local.json, and merge the new keys.json.
 ```
