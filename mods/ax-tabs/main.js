@@ -110,9 +110,9 @@ function savedPanels() {
 
 // ax-tabs: a clone of the shipped `sheet-tabs` with a JJ panel button (after
 // the others, always offered), the layout's `panels` prop, mod commands for
-// keys and the palette (see init), and a new space keeping the side panel as
-// the space before it had it. After a Herdr update, clone `sheet-tabs` again
-// and carry over what's marked "AX".
+// keys and the palette (see init), a new space keeping the side panel as the
+// space before it had it, and the space above shown when one ends. After a
+// Herdr update, clone `sheet-tabs` again and carry over what's marked "AX".
 
 // AX: the palette's dialogs, by mod command: [mod, action, width, height].
 const DIALOGS = {
@@ -135,6 +135,20 @@ function keepRecent() {
   const known = p => !p.includes("/") || ready.has(p.slice(0, p.indexOf("/")));
   const next = [...(here ? [here] : []), ...was.filter(p => p !== here)].filter(p => open.has(p) || !known(p)).slice(0, RECENT);
   if (next.length !== was.length || next.some((p, i) => p !== was[i])) setShared("ax-tabs.recent", next);
+}
+
+// AX: the space to show when the shown one ended and Herdr went on to the next
+// in the list: the one above, unless only the next is on the same machine.
+// Null keeps what's shown, e.g. a space picked on purpose, or when the ended
+// one's machine is merely unavailable.
+function spaceAbove(was, now) {
+  const open = new Set(now.map(s => s.id)), gone = was.find(s => s.active);
+  if (!gone || open.has(gone.id)) return null;
+  if (gone.machine && machines().find(m => m.name === gone.machine)?.layout !== "ready") return null;
+  const left = was.filter(s => s === gone || open.has(s.id)), at = left.indexOf(gone);
+  const above = left[at - 1], next = left[at + 1];
+  if (!above || !next || now.find(s => s.active)?.id !== next.id) return null;
+  return above.machine !== gone.machine && next.machine === gone.machine ? null : above.id;
 }
 
 export default class Tabs extends View {
@@ -379,6 +393,10 @@ export default class Tabs extends View {
     const t = theme();
     if (this.menu) return this.renderMenu(t, cx);
     keepRecent();
+    // AX: a space that ends leaves the one above it shown, not the next.
+    const now = spaces(), above = spaceAbove(this.spacesWere ?? [], now);
+    this.spacesWere = now;
+    if (above && !checking()) run("space.select", { id: above });
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];
     const active = shown.findIndex(tab => tab.active);

@@ -254,6 +254,9 @@ has matching themes for other terminals and editors.
   space"; typing filters them and names a new one. The tab moves there
   with its programs running and is shown. Split panes end up side by
   side, pane names are lost, and mod panes stay in the old tab.
+- **A space ends:** when the shown space ends, the one above it in the
+  sidebar is shown, not the next one (Herdr's own choice), unless only
+  the next one is on the same machine.
 - **Space menu:** in a jj repository the sidebar's space menu offers New
   and Open JJ workspace (and Remove JJ workspace in a secondary
   workspace) instead of the worktree items.
@@ -321,6 +324,10 @@ has matching themes for other terminals and editors.
     space). The `ax-move-tab` dialog passes its choice in shared
     `ax-tabs.move` and runs `ax-tabs.move-tab-go`, as a move inside the
     dialog would stop when it closes.
+    `spaceAbove()`, run on every render, compares `spaces()` with the last
+    render's: if the shown space is gone and Herdr went on to the next
+    one, it selects the one above. It does nothing while the gone space's
+    machine isn't `ready` in `machines()`: that space hasn't ended.
     Adds `breadcrumb()`, `tabName()` (with `shellPlace()`; the space's
     root is `git rev-parse --show-toplevel` of its first pane's folder,
     asked once per folder) and `paneCount()` (from `panes()`, with the
@@ -462,6 +469,8 @@ has matching themes for other terminals and editors.
   only the dialog; the tab behind it stays.
 - "Move tab to space…" moves the shown tab to the chosen space, and its
   program keeps running.
+- Closing the middle one of three spaces on this computer, while it's
+  shown, shows the one above it.
 - In this repository the + menu shows New and Open JJ workspace; in a
   plain git repository New and Open worktree. `cmd-shift-t` then `⏎`
   opens a new terminal tab; `↓` moves the choice and skips agents that

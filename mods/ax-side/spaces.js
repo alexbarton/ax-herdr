@@ -7,7 +7,7 @@
 // differs from the shipped mod here: the JJ_* constants, SHRINK, ID_MIN,
 // jjInfo(), check(), due(), gitTail(), changeId(), jjMarks() and the lines
 // marked AX, as in row(). After a Herdr update, clone `sheet-side` again and
-// carry these over, and the other files' changes (see AGENTS.local.md).
+// carry these over, and the changes in the mod's other files.
 //
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
 // grouped by machine when more than one is known. After a space's name, the repo
